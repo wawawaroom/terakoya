@@ -492,3 +492,38 @@ update();
 </script>
 </body>
 </html>
+<script>
+document.addEventListener('click',function(e){
+const c=e.target;
+if(c.tagName!=='CANVAS')return;
+const box=c.closest('.imagebox');
+if(!box)return;
+const i=[...document.querySelectorAll('.imagebox')].indexOf(box);
+const data=images[i];
+if(!data)return;
+
+const rect=c.getBoundingClientRect();
+const y=(e.clientY-rect.top)*c.height/rect.height;
+const row=data.rows.findIndex(r=>y>=r.a&&y<=r.b);
+
+if(row<0)return;
+if(!confirm('この行を読み取り対象から除外しますか？'))return;
+
+data.rows.splice(row,1);
+
+const ctx=c.getContext('2d');
+ctx.drawImage(data.c,0,0);
+ctx.strokeStyle='#e50087';
+ctx.lineWidth=2;
+
+for(const r of data.rows){
+ctx.strokeRect(0,r.a,c.width,r.b-r.a);
+}
+
+box.querySelector('p').textContent=
+'検出した行：'+data.rows.length;
+
+document.getElementById('check'+i).textContent=
+'行を除外しました。';
+});
+</script>
