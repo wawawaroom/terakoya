@@ -497,7 +497,7 @@ const clean=text.replace(/%$/,'');
 const value=Number(clean);
 $('raw').value+=names[index]+' '+side+' '+text+'\n';
 
-if(/^\d{1,4}\.\d{1,2}$/.test(clean)
+if(/^\d{1,4}(\.\d{1,2})?$/.test(clean)
 &&Number.isFinite(value)
 &&value<=3000
 &&result.data.confidence>=60){
