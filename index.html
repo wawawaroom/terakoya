@@ -7,29 +7,33 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#faf6ee;color:#51445e;font-family:system-ui,sans-serif}
-main{max-width:600px;margin:auto;padding:18px}
-header{text-align:center;padding:24px 0}
-h1{font-size:28px;color:#80609e;margin:10px 0}
+main{max-width:650px;margin:auto;padding:16px}
+header,footer{text-align:center;padding:24px 0}
+h1,h2{color:#80609e}
+h1{font-size:28px}
 h2{font-size:21px}
-p{line-height:1.7}
+p{line-height:1.8}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-button{font:inherit;color:inherit;cursor:pointer}
-.tile{border:1px solid #ded3e5;border-radius:20px;padding:18px 6px;min-height:135px;width:100%;box-shadow:0 4px 10px #8060990d}
-.emoji{display:block;font-size:32px;margin-bottom:8px}
-.tile strong{display:block;font-size:15px}
-.tile small{display:block;margin-top:8px;font-size:12px}
-.panel{background:white;border:2px solid #e5d8f2;border-radius:22px;padding:18px;margin-top:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #ded3e5;border-radius:14px;padding:12px;background:#eee3f8}
+.tile{min-height:115px;width:100%;font-weight:bold}
+.emoji{display:block;font-size:30px;margin-bottom:8px}
+small{display:block;font-size:12px;line-height:1.7;font-weight:normal}
+.panel{background:white;border:1px solid #e5d8f2;border-radius:20px;padding:16px;margin-top:14px}
 [hidden]{display:none!important}
-.back{background:#eee3f8;border:0;border-radius:12px;padding:12px 18px;margin-bottom:12px}
-label{display:block;font-weight:bold;margin-top:20px}
-input[type=number]{width:100%;font-size:24px;padding:10px;border:1px solid #dbcce9;border-radius:12px;background:#fcf9ff;color:#51445e}
-input[type=range]{width:100%;accent-color:#a78bce;margin:18px 0}
-.result{text-align:center;background:#f1e8fa;border-radius:18px;padding:20px}
-#result{font-size:46px;font-weight:bold;color:#8763b1}
-.track{background:#ddd4e7;border-radius:20px;height:12px;overflow:hidden}
-#bar{background:#ae91d4;height:100%}
-.note{font-size:12px;line-height:1.8;color:#71667b}
-footer{text-align:center;padding:25px;font-size:12px;color:#80609e}
+label{display:block;font-size:14px;font-weight:bold;margin-top:12px}
+input[type=number],select,textarea{width:100%;min-width:0;border:1px solid #dbcce9;background:#fcf9ff;padding:10px;border-radius:10px;font-size:17px}
+input[type=file]{max-width:100%;margin:12px 0}
+.result{background:#eee3f8;border-radius:16px;padding:16px;text-align:center;margin-top:16px}
+.big{font-size:32px;font-weight:bold;color:#80609e}
+.note{font-size:12px;color:#71667b}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:8px 3px;border-bottom:1px solid #eee3f8;text-align:center}
+td:first-child{text-align:left}
+td input{padding:6px!important;font-size:15px!important}
+.blue{color:#487ca8}
+.red{color:#b85e6c}
+footer{font-size:12px}
 </style>
 </head>
 <body>
@@ -39,81 +43,382 @@ footer{text-align:center;padding:25px;font-size:12px;color:#80609e}
 <h1>聖霊伝説 寺子屋</h1>
 <p>みんなで学んで強くなろう ♡</p>
 </header>
+
 <nav id="home" class="grid">
-<button class="tile" style="background:#eee3f8" onclick="show('calc')"><span class="emoji">🧮</span><strong>ステータス計算機</strong><small>守護シミュレーター</small></button>
-<button class="tile" style="background:#fbe3e9" onclick="soon('職業別攻略')"><span class="emoji">⚔️</span><strong>職業別攻略</strong><small>準備中</small></button>
-<button class="tile" style="background:#f7e7ef" onclick="soon('式神情報')"><span class="emoji">🌸</span><strong>式神情報</strong><small>準備中</small></button>
-<button class="tile" style="background:#e1eef9" onclick="soon('霊獣情報')"><span class="emoji">🐉</span><strong>霊獣情報</strong><small>準備中</small></button>
-<button class="tile" style="background:#f9edcf" onclick="soon('育成優先度')"><span class="emoji">💎</span><strong>育成優先度</strong><small>準備中</small></button>
-<button class="tile" style="background:#e3efdf" onclick="soon('検証データ')"><span class="emoji">📊</span><strong>検証データ</strong><small>準備中</small></button>
-<button class="tile" style="background:#f8e5d7" onclick="soon('イベント情報')"><span class="emoji">📅</span><strong>イベント情報</strong><small>準備中</small></button>
-<button class="tile" style="background:#e7e3f6" onclick="show('dictionary')"><span class="emoji">📚</span><strong>ステータス辞典</strong><small>一部掲載中</small></button>
+<button class="tile" style="background:#e3efdf;grid-column:span 2" onclick="show('scan')">
+<span class="emoji">📸</span>
+スクショ一括診断
+<small>試作版・攻撃と防御を双方向比較</small>
+</button>
+<button class="tile" onclick="show('calc')">
+<span class="emoji">🧮</span>ステータス計算機
+<small>7種類の計算機</small>
+</button>
+<button class="tile" style="background:#e1eef9" onclick="show('dictionary')">
+<span class="emoji">📚</span>ステータス辞典
+</button>
+<button class="tile" style="background:#fbe3e9" onclick="soon('職業別攻略')">
+<span class="emoji">⚔️</span>職業別攻略<small>準備中</small>
+</button>
+<button class="tile" style="background:#f7e7ef" onclick="soon('式神情報')">
+<span class="emoji">🌸</span>式神情報<small>準備中</small>
+</button>
+<button class="tile" style="background:#e1eef9" onclick="soon('霊獣情報')">
+<span class="emoji">🐉</span>霊獣情報<small>準備中</small>
+</button>
+<button class="tile" style="background:#f9edcf" onclick="soon('育成優先度')">
+<span class="emoji">💎</span>育成優先度<small>準備中</small>
+</button>
+<button class="tile" style="background:#e3efdf" onclick="soon('検証データ')">
+<span class="emoji">📊</span>検証データ<small>準備中</small>
+</button>
+<button class="tile" style="background:#f8e5d7" onclick="soon('イベント情報')">
+<span class="emoji">📅</span>イベント情報<small>準備中</small>
+</button>
 </nav>
+
 <section id="calc" class="panel" hidden>
-<button class="back" onclick="show('home')">← トップに戻る</button>
-<h2>🛡️ 守護シミュレーター</h2>
-<label for="guard">自身の守護（％）</label>
-<input id="guard" type="number" min="0" step="0.01" value="130">
-<input id="gs" type="range" min="0" max="300" step="0.1" value="130" aria-label="自身の守護">
-<label for="ignore">相手の守護無視（％）</label>
-<input id="ignore" type="number" min="0" step="0.01" value="30">
-<input id="is" type="range" min="0" max="300" step="0.1" value="30" aria-label="相手の守護無視">
-<div class="result">
-<div>有効守護値の上限</div>
-<div id="result" aria-live="polite">90％</div>
-<div class="track"><div id="bar"></div></div>
-<p>上限90％に必要な守護</p>
-<strong id="needed"></strong>
-<p id="message"></p>
-</div>
-<p class="note">公式LINEのAIサポート回答に基づく試算です。HPによる効果の変動や詳細な計算順序は未確認です。</p>
+<button onclick="show('home')">← トップに戻る</button>
+<h2>🧮 ステータス計算機</h2>
+<select id="kind" onchange="build()">
+<option>守護</option>
+<option>回避</option>
+<option>冷却短縮</option>
+<option>会心</option>
+<option>破撃</option>
+<option>破霊</option>
+<option>急速</option>
+</select>
+<div id="fields"></div>
+<div id="calcResult" class="result"></div>
 </section>
+
+<section id="scan" class="panel" hidden>
+<button onclick="show('home')">← トップに戻る</button>
+<h2>📸 スクショ一括診断</h2>
+<p>属性比較画面のスクショを複数枚選択してください。左列が相手、右列が味方の画像に対応しています。</p>
+<input id="files" type="file" accept="image/*" multiple>
+<button id="readButton" onclick="scanImages()">画像を読み取る</button>
+<p id="status" aria-live="polite"></p>
+<p class="note">画像は端末内で処理します。文字認識プログラムと辞書の取得にはインターネット接続が必要です。</p>
+<details>
+<summary>読み取った文字を確認</summary>
+<textarea id="raw" rows="8" readonly></textarea>
+</details>
+<h3>読み取り結果・数値修正</h3>
+<p class="note">誤認識や空欄を確認して修正してください。防御貫通とブロックは万単位で入力します。</p>
+<button onclick="clearRows()">数値をクリア</button>
+<table>
+<thead><tr>
+<th>項目</th>
+<th class="red">相手</th>
+<th class="blue">自分</th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<label>
+<input type="checkbox" id="confirmed" onchange="diagnose()">
+数値を確認しました
+</label>
+<button onclick="diagnose()">一括診断する</button>
+<div id="diagnosis"></div>
+</section>
+
 <section id="dictionary" class="panel" hidden>
-<button class="back" onclick="show('home')">← トップに戻る</button>
+<button onclick="show('home')">← トップに戻る</button>
 <h2>📚 ステータス辞典</h2>
-<h3>🛡️ 守護</h3>
-<p>公式LINEのAIサポートによると、HP100％時の軽減効果は0％。HPが減少するにつれて効果が高まり、HP15％で最大効果に達します。</p>
-<h3>⚔️ 守護無視</h3>
-<p>相手の守護に対抗するステータス。守護無視を差し引いた後の守護の有効上限は90％との回答です。</p>
-<p>例：守護130％ − 守護無視30％ ＝ 100％ → 上限90％</p>
-<p class="note">公式AIサポート回答に基づく情報です。詳細な計算式は検証中。実際のゲーム内情報を優先してください。</p>
-<button class="back" onclick="show('calc')">守護シミュレーターを使う</button>
+
+<h3>🛡️ 守護・守護無視</h3>
+<p>公式LINEのAI回答によると、HP100％時の守護による軽減効果は0％。HPが減るにつれて効果が高まり、HP15％で最大効果に達します。守護無視を差し引いた後の上限は90％です。詳細な計算順序は未確認です。</p>
+
+<h3>💨 回避・回避無視</h3>
+<p>自身の回避から相手の回避無視を差し引いて判定します。有効回避率の上限は70％です。</p>
+
+<h3>⚔️ 会心・破撃・破霊</h3>
+<p>発生系ステータスから相手の抵抗を差し引きます。差が0以下の場合、そのステータスによる効果は発生しません。</p>
+<p>ダメージ系ステータスからは相手のブロックを差し引きます。差が0以下なら追加ダメージ効果はありません。</p>
+<p>まず発生系を確保し、その後ダメージ系を強化しましょう。</p>
+
+<h3>🌀 冷却短縮</h3>
+<p>無限ループに必要な冷却短縮率＝（主動スキル冷却時間÷受動スキル持続時間－1）×100。</p>
+
+<h3>⚡ 急速</h3>
+<p>急速は通常攻撃の手数やエネルギー回復速度などに関係するステータスです。計算機は基本毎秒1.5回、急速100％で毎秒0.6回増加する仮説に基づく試算です。</p>
+
+<h3>🌷 注意事項</h3>
+<p>騎乗・衣装・神器など、ステータスに表示されない戦闘効果もあります。数値だけで勝敗を判断することはできません。</p>
 </section>
+
 <section id="pending" class="panel" hidden>
-<button class="back" onclick="show('home')">← トップに戻る</button>
+<button onclick="show('home')">← トップに戻る</button>
 <h2 id="pendingTitle"></h2>
 <p>🐾 ただいま準備中です。</p>
 </section>
-<footer>🐾 wawawaroom ・ 寺子屋 🐾<br>非公式攻略サイト</footer>
+
+<footer>
+🐾 wawawaroom ・ 寺子屋 🐾
+<br>非公式攻略サイト
+</footer>
 </main>
+
 <script>
 const $=id=>document.getElementById(id);
+const fmt=n=>Number(n.toFixed(2)).toLocaleString('ja-JP');
+const clamp=(n,max)=>Math.min(max,Math.max(0,n));
+
 function show(id){
-['home','calc','dictionary','pending'].forEach(k=>$(k).hidden=k!==id);
+['home','calc','scan','dictionary','pending'].forEach(k=>$(k).hidden=k!==id);
 window.scrollTo(0,0);
 }
-function soon(name){
-$('pendingTitle').textContent=name;
+
+function soon(s){
+$('pendingTitle').textContent=s;
 show('pending');
 }
-const g=$('guard'),i=$('ignore'),gs=$('gs'),is=$('is');
-const fmt=n=>Number(n.toFixed(2));
-function update(){
-const a=Math.max(0,Number(g.value)||0);
-const b=Math.max(0,Number(i.value)||0);
-const r=Math.min(90,Math.max(0,a-b));
-$('result').textContent=fmt(r)+'％';
-$('bar').style.width=(r/90*100)+'%';
-$('needed').textContent=fmt(b+90)+'％';
-$('message').textContent=a>=b+90?'🎉 上限に到達！':'あと '+fmt(b+90-a)+'％ 必要';
-gs.value=a;
-is.value=b;
+
+function field(id,label,value){
+return '<label for="'+id+'">'+label+'</label><input type="number" min="0" step="0.01" id="'+id+'" value="'+value+'" oninput="calculate()">';
 }
-g.addEventListener('input',update);
-i.addEventListener('input',update);
-gs.addEventListener('input',()=>{g.value=gs.value;update()});
-is.addEventListener('input',()=>{i.value=is.value;update()});
-update();
+
+function build(){
+const k=$('kind').value;
+let h='';
+if(k==='守護'||k==='回避'){
+h=field('a','自身の'+k+'（％）',130)+field('b','相手の'+k+'無視（％）',30);
+}else if(k==='冷却短縮'){
+h=field('a','主動スキル冷却時間（秒）',30)+field('b','受動スキル持続時間（秒）',25)+field('c','現在の冷却短縮（％）',20);
+}else if(k==='急速'){
+h=field('a','急速（％）',100)+field('b','戦闘時間（秒）',30)+field('c','相手の有効回避率（％）',50);
+}else{
+h=field('a','自身の'+k,230)+field('b','相手の'+k+'抵抗',200)+field('c','自身の'+k+'ダメ',280)+field('d','相手の'+k+'ブロック',250);
+}
+$('fields').innerHTML=h;
+calculate();
+}
+
+function num(id){
+const e=$(id);
+if(!e||e.value.trim()==='')return null;
+const n=Number(e.value);
+return Number.isFinite(n)&&n>=0?n:null;
+}
+
+function calculate(){
+const k=$('kind').value;
+const a=num('a'),b=num('b'),c=num('c'),d=num('d');
+let h='';
+if(a===null||b===null){
+$('calcResult').textContent='数値を入力してください';
+return;
+}
+if(k==='守護'||k==='回避'){
+const cap=k==='守護'?90:70;
+const r=clamp(a-b,cap);
+h='有効'+k+(k==='守護'?'値の上限':'率')+'<div class="big">'+fmt(r)+'％</div>';
+h+='上限に必要な'+k+'：'+fmt(b+cap)+'％';
+h+='<p>'+(r===cap?'🎉 上限に到達！':'あと '+fmt(b+cap-a)+'ポイント必要')+'</p>';
+if(k==='守護')h+='<small>HPによる軽減効果の変動は未計算です。</small>';
+}else if(k==='冷却短縮'){
+if(a===0||b===0||c===null){
+$('calcResult').textContent='正しい数値を入力してください';
+return;
+}
+const need=Math.max(0,(a/b-1)*100);
+const actual=a/(1+c/100);
+h='必要な冷却短縮<div class="big">'+fmt(Math.ceil(need*100-1e-9)/100)+'％</div>';
+h+='実質冷却時間：'+fmt(actual)+'秒';
+h+='<p>'+(actual<=b+1e-9?'🎉 計算上ループ可能':'あと '+fmt(need-c)+'ポイント必要')+'</p>';
+h+='<small>効果が途切れる時間：約'+fmt(Math.max(0,actual-b))+'秒。発動遅延は考慮していません。</small>';
+}else if(k==='急速'){
+if(c===null||c>70){
+$('calcResult').textContent='回避率は0～70％で入力してください';
+return;
+}
+const r=1.5+a*.006,n=r*b;
+h='通常攻撃回数（試算）<div class="big">約'+fmt(n)+'回</div>';
+h+='毎秒：'+fmt(r)+'回';
+h+='<p>命中期待回数：'+fmt(n*(1-c/100))+'回</p>';
+h+='急速0％との差：＋'+fmt(a*.4)+'％';
+h+='<small>基本1.5回/秒と仮定。正式な仕様・上限は未確認。</small>';
+}else{
+if(c===null||d===null){
+$('calcResult').textContent='全項目を入力してください';
+return;
+}
+const x=a-b,y=c-d;
+h='発生系の差<div class="big">'+fmt(x)+'</div>';
+h+=x>0?'発生条件クリア':'発生系が不足';
+h+='<p>ダメージ系の差</p><div class="big">'+fmt(y)+'</div>';
+h+=y>0?'追加効果あり（発生時）':'追加効果なし';
+h+='<small>実際の確率や倍率ではありません。</small>';
+}
+$('calcResult').innerHTML=h;
+}
+
+const names=[
+'会心','会心抵抗','会心ダメ','会心ブロック',
+'破撃','破撃抵抗','破撃ダメ','破撃ブロック',
+'破霊','破霊抵抗','破霊ダメ','破霊ブロック',
+'全般ダメボーナス','全般ダメ軽減',
+'防御貫通','ブロック','回避','回避無視',
+'守護','守護無視','冷却短縮','急速'
+];
+
+$('rows').innerHTML=names.map((n,i)=>
+'<tr><td>'+n+'</td><td><input aria-label="相手の'+n+'" id="e'+i+'" type="number" min="0" step="0.01"></td><td><input aria-label="自分の'+n+'" id="m'+i+'" type="number" min="0" step="0.01"></td></tr>'
+).join('');
+
+function invalidate(){
+$('confirmed').checked=false;
+$('diagnosis').innerHTML='';
+}
+
+$('rows').addEventListener('input',invalidate);
+
+function clearRows(){
+$('rows').querySelectorAll('input').forEach(e=>e.value='');
+invalidate();
+$('raw').value='';
+$('status').textContent='';
+}
+
+function parseText(text){
+let count=0;
+text.normalize('NFKC').split(/\r?\n/).forEach(line=>{
+const s=line.replace(/\s/g,'');
+const name=[...names].sort((a,b)=>b.length-a.length).find(n=>s.startsWith(n));
+if(!name)return;
+const i=names.indexOf(name);
+const re=i===14||i===15?/(\d+(?:\.\d+)?)万/g:/(\d+(?:\.\d+)?)%/g;
+const vals=Array.from(s.matchAll(re),x=>Number(x[1]));
+if(vals.length!==2)return;
+if($('e'+i).value!==''||$('m'+i).value!=='')return;
+$('e'+i).value=vals[0];
+$('m'+i).value=vals[1];
+count++;
+});
+return count;
+}
+
+function loadImage(file){
+return new Promise((resolve,reject)=>{
+const url=URL.createObjectURL(file);
+const img=new Image();
+img.onload=()=>{
+URL.revokeObjectURL(url);
+resolve(img);
+};
+img.onerror=()=>{
+URL.revokeObjectURL(url);
+reject(new Error('画像を開けません'));
+};
+img.src=url;
+});
+}
+
+async function scanImages(){
+const files=Array.from($('files').files);
+if(!files.length){
+$('status').textContent='画像を選択してください';
+return;
+}
+if(!window.Tesseract){
+$('status').textContent='文字認識機能を読み込めません。通信を確認するか手入力してください。';
+return;
+}
+$('readButton').disabled=true;
+clearRows();
+let worker,count=0;
+try{
+$('status').textContent='文字認識を準備しています…';
+worker=await Tesseract.createWorker('jpn+eng',1,{
+logger:m=>{
+if(m.status==='recognizing text'){
+$('status').textContent='画像を読み取り中 '+Math.round(m.progress*100)+'％';
+}
+}
+});
+await worker.setParameters({tessedit_pageseg_mode:'6'});
+for(const file of files){
+const img=await loadImage(file);
+const canvas=document.createElement('canvas');
+const ratio=Math.min(3,2000/img.width);
+canvas.width=Math.round(img.width*.70*ratio);
+canvas.height=Math.round(img.height*.37*ratio);
+const ctx=canvas.getContext('2d');
+ctx.fillStyle='white';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.drawImage(img,img.width*.15,img.height*.30,img.width*.70,img.height*.37,0,0,canvas.width,canvas.height);
+const result=await worker.recognize(canvas);
+$('raw').value+=result.data.text+'\n';
+count+=parseText(result.data.text);
+}
+$('status').textContent=count+'項目を抽出しました。画像と照合し、空欄や誤認識を修正してください。';
+}catch(e){
+$('status').textContent='読み取りに失敗しました。手入力でも診断できます。';
+}finally{
+if(worker)try{await worker.terminate()}catch(e){}
+$('readButton').disabled=false;
+}
+}
+
+function val(side,name){
+return num(side+names.indexOf(name));
+}
+
+function diff(side,a,b){
+const x=val(side,a);
+const y=val(side==='m'?'e':'m',b);
+return x===null||y===null?null:x-y;
+}
+
+function diagnose(){
+if(!$('confirmed').checked){
+$('diagnosis').textContent='数値を確認してチェックを入れてください。';
+return;
+}
+let h='<h3>⚔️ 双方向比較</h3><table><tr><th>項目</th><th class="blue">自分</th><th class="red">相手</th></tr>';
+let tips=[];
+
+function row(name,a,b,cap){
+const f=v=>v===null?'未判定':cap?fmt(clamp(v,cap))+'％':(v>0?'+':'')+fmt(v);
+h+='<tr><td>'+name+'</td><td class="blue">'+f(a)+'</td><td class="red">'+f(b)+'</td></tr>';
+}
+
+for(const k of ['会心','破撃','破霊']){
+const a=diff('m',k,k+'抵抗');
+const b=diff('e',k,k+'抵抗');
+const c=diff('m',k+'ダメ',k+'ブロック');
+const d=diff('e',k+'ダメ',k+'ブロック');
+row(k,a,b);
+row(k+'ダメ',c,d);
+if(a!==null&&a<=0){
+tips.push(k+'：相手の抵抗を超えるには '+fmt(-a)+'ポイントより多く必要。');
+}else if(a!==null&&c!==null&&c<=0){
+tips.push(k+'ダメの強化が候補。');
+}
+}
+
+for(const k of ['回避','守護']){
+const cap=k==='回避'?70:90;
+const a=diff('m',k,k+'無視');
+const b=diff('e',k,k+'無視');
+row(k+(k==='守護'?'上限':''),a,b,cap);
+if(a!==null){
+tips.push(k+'：'+(a>=cap?'この相手に対して上限に到達。':'上限まで '+fmt(cap-a)+'ポイント。'));
+}
+}
+
+row('全般ダメ差',diff('m','全般ダメボーナス','全般ダメ軽減'),diff('e','全般ダメボーナス','全般ダメ軽減'));
+row('防御貫通差（万）',diff('m','防御貫通','ブロック'),diff('e','防御貫通','ブロック'));
+h+='</table><h3>🌱 強化のヒント</h3>';
+h+=tips.length?tips.map(t=>'<p>・'+t+'</p>').join(''):'<p>判定に必要な数値を入力してください。</p>';
+h+='<p class="note">ステータス差は実際の発生確率や倍率ではありません。全般ダメ・防御貫通は参考差分です。守護は最大効果の上限です。別枠効果や勝敗は判定できません。</p>';
+$('diagnosis').innerHTML=h;
+}
+
+build();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 </body>
 </html>
