@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聖霊伝説 寺子屋</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf6ee;color:#51445e;font-family:system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:22px}
+header{text-align:center;padding:20px 0}
+h1{font-size:27px;color:#9273b2;margin-bottom:8px}
+h2{font-size:21px}
+section{background:white;border:2px solid #e5d8f2;border-radius:22px;padding:20px;box-shadow:0 5px 18px #80609912}
+label{display:block;font-weight:bold;margin-top:20px}
+input[type=number]{width:100%;font-size:24px;padding:10px;border:1px solid #dbcce9;border-radius:12px;color:#51445e;background:#fcf9ff}
+input[type=range]{width:100%;accent-color:#a78bce;margin:16px 0}
+.result{text-align:center;background:#f1e8fa;border-radius:18px;padding:20px;margin-top:18px}
+#result{font-size:46px;font-weight:bold;color:#8763b1}
+.track{background:#ddd4e7;border-radius:20px;height:12px;overflow:hidden}
+#bar{background:#ae91d4;height:100%;transition:width .15s}
+small{display:block;line-height:1.8;margin-top:18px;color:#81768b}
+footer{text-align:center;padding:25px;font-size:13px;color:#9273b2}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div style="font-size:42px">🐈🐾</div>
+<h1>聖霊伝説 寺子屋</h1>
+<p>みんなで学んで強くなろう ♡</p>
+</header>
+<section>
+<h2>🛡️ 守護シミュレーター</h2>
+<label for="guard">自身の守護（％）</label>
+<input id="guard" type="number" min="0" step="0.01" value="130">
+<input id="gs" type="range" min="0" max="300" step="0.1" value="130" aria-label="自身の守護">
+<label for="ignore">相手の守護無視（％）</label>
+<input id="ignore" type="number" min="0" step="0.01" value="30">
+<input id="is" type="range" min="0" max="300" step="0.1" value="30" aria-label="相手の守護無視">
+<div class="result">
+<div>有効守護値の上限</div>
+<div id="result">90％</div>
+<div class="track"><div id="bar"></div></div>
+<p>上限90％に必要な守護</p>
+<strong id="needed"></strong>
+<p id="message"></p>
+</div>
+<small>
+🌷 HP100％時の守護による軽減効果は0％。HPが減るにつれて効果が上昇し、HP15％で最大効果に達するとの回答があります。<br><br>
+※公式LINEのAIサポート回答を基にした試算です。HPによる変動の詳細な計算式は未確認です。実際のゲーム内情報を優先してください。公式サイトではありません。
+</small>
+</section>
+<footer>🐾 wawawaroom ・ 寺子屋 🐾</footer>
+</main>
+<script>
+const g=document.getElementById('guard');
+const i=document.getElementById('ignore');
+const gs=document.getElementById('gs');
+const is=document.getElementById('is');
+const fmt=n=>Number(n.toFixed(2));
+function update(){
+const a=Math.max(0,Number(g.value)||0);
+const b=Math.max(0,Number(i.value)||0);
+const r=Math.min(90,Math.max(0,a-b));
+document.getElementById('result').textContent=fmt(r)+'％';
+document.getElementById('bar').style.width=(r/90*100)+'%';
+document.getElementById('needed').textContent=fmt(b+90)+'％';
+document.getElementById('message').textContent=a>=b+90?'🎉 上限に到達！':'あと '+fmt(b+90-a)+'％ 必要';
+gs.value=a;
+is.value=b;
+}
+g.addEventListener('input',update);
+i.addEventListener('input',update);
+gs.addEventListener('input',()=>{g.value=gs.value;update()});
+is.addEventListener('input',()=>{i.value=is.value;update()});
+update();
+</script>
+</body>
+</html>
