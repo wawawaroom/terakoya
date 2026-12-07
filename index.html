@@ -748,6 +748,131 @@ $('imageMessage').textContent='共有できない場合は画像を長押しし�
 };
 })();
 </script>
-</body>
-  
+
+  <script>
+(function(){
+const previousScan=window.scanImages;
+
+function cropWanNumber(img,row,side){
+const w=img.width;
+const h=img.height;
+const left=side==='e'?0.425:0.650;
+const right=side==='e'?0.538:0.762;
+const y=0.3795+row*0.02715;
+const cw=(right-left)*w;
+const ch=0.023*h;
+
+const canvas=document.createElement('canvas');
+canvas.width=Math.round(cw*4)+40;
+canvas.height=Math.round(ch*4)+40;
+
+const ctx=canvas.getContext('2d');
+ctx.fillStyle='white';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ctx.drawImage(
+img,left*w,(y-0.0115)*h,cw,ch,
+20,20,Math.round(cw*4),Math.round(ch*4)
+);
+
+const pixels=ctx.getImageData(
+0,0,canvas.width,canvas.height
+);
+const p=pixels.data;
+
+for(let i=0;i<p.length;i+=4){
+const r=p[i],g=p[i+1],b=p[i+2];
+
+const keep=side==='e'
+?r-g>10&&r-b>8
+:b-r>12&&g-r>4;
+
+const v=keep?0:255;
+p[i]=p[i+1]=p[i+2]=v;
+}
+
+ctx.putImageData(pixels,0,0);
+return canvas;
+}
+
+window.scanImages=async function(){
+if($('readButton').disabled)return;
+
+const inputs=document.querySelectorAll(
+'#scan input[type="file"]'
+);
+
+const first=inputs[0]?.files[0];
+const second=inputs[1]?.files[0];
+
+await previousScan();
+
+if(!first||!second||!window.Tesseract)return;
+
+if(!$('status').textContent.includes('44個の数値を抽出'))return;
+
+$('readButton').disabled=true;
+invalidate();
+
+let worker;
+let count=0;
+
+for(const index of [14,15]){
+for(const side of ['e','m']){
+$(side+index).value='';
+}
+}
+
+try{
+$('status').textContent=
+'防御貫通・ブロックを再読み取り中…';
+
+const img=await loadImage(second);
+
+worker=await Tesseract.createWorker('eng',1);
+
+await worker.setParameters({
+tessedit_pageseg_mode:'7',
+tessedit_char_whitelist:'0123456789.'
+});
+
+for(const index of [14,15]){
+const row=index-11;
+
+for(const side of ['e','m']){
+const canvas=cropWanNumber(img,row,side);
+const result=await worker.recognize(canvas);
+
+const text=result.data.text.trim()
+.replace(/\s/g,'');
+
+const value=Number(text);
+
+$('raw').value+='\n再読取 '+names[index]+' '+side+' '+text;
+
+if(/^\d{1,4}(\.\d{1,2})?$/.test(text)
+&&Number.isFinite(value)
+&&result.data.confidence>=60){
+$(side+index).value=value;
+count++;
+}
+}
+}
+
+$('status').textContent=
+'防御貫通・ブロック '+count+'/4個を再抽出しました。全項目を元画像と照合してください。';
+
+}catch(e){
+$('status').textContent=
+'再読み取りに失敗しました。空欄は手入力してください。';
+}finally{
+if(worker){
+try{await worker.terminate()}catch(e){}
+}
+$('readButton').disabled=false;
+}
+};
+})();
+</script>
+  </body>
 </html>
