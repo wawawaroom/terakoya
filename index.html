@@ -420,5 +420,107 @@ $('diagnosis').innerHTML=h;
 build();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+(function(){
+const fileInput=document.getElementById('files');
+fileInput.multiple=false;
+const second=document.createElement('input');
+second.type='file';
+second.accept='image/*';
+const label1=document.createElement('label');
+label1.textContent='① 属性比較の上半分（会心から）';
+fileInput.before(label1);
+const label2=document.createElement('label');
+label2.textContent='② 属性比較の下半分（破霊ブロックから）';
+fileInput.after(label2,second);
+
+function cropNumber(img,row,part,side){
+const w=img.width,h=img.height;
+const x=side==='e'?0.438:0.659;
+const y=(part===0?0.3835:0.3795)+row*0.02715;
+const cw=0.136*w,ch=0.023*h;
+const canvas=document.createElement('canvas');
+canvas.width=Math.round(cw*4)+40;
+canvas.height=Math.round(ch*4)+40;
+const ctx=canvas.getContext('2d');
+ctx.fillStyle='white';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.drawImage(img,x*w,(y-0.0115)*h,cw,ch,20,20,Math.round(cw*4),Math.round(ch*4));
+const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+const p=pixels.data;
+for(let i=0;i<p.length;i+=4){
+const r=p[i],g=p[i+1],b=p[i+2];
+const keep=side==='e'
+?r-g>10&&r-b>8
+:b-r>12&&g-r>4;
+const v=keep?0:255;
+p[i]=p[i+1]=p[i+2]=v;
+}
+ctx.putImageData(pixels,0,0);
+return canvas;
+}
+
+window.scanImages=async function(){
+const first=fileInput.files[0];
+const last=second.files[0];
+if(!first||!last){
+$('status').textContent='上半分と下半分の画像を選択してください。';
+return;
+}
+if(!window.Tesseract){
+$('status').textContent='文字認識機能を読み込めません。';
+return;
+}
+$('readButton').disabled=true;
+clearRows();
+let worker,count=0,progress=0;
+try{
+$('status').textContent='数字専用の読み取りを準備中…';
+worker=await Tesseract.createWorker('eng',1);
+await worker.setParameters({
+tessedit_pageseg_mode:'7',
+tessedit_char_whitelist:'0123456789.%'
+});
+
+const images=await Promise.all([
+loadImage(first),loadImage(last)
+]);
+
+for(let part=0;part<2;part++){
+for(let row=0;row<11;row++){
+const index=part*11+row;
+for(const side of ['e','m']){
+const canvas=cropNumber(images[part],row,part,side);
+const result=await worker.recognize(canvas);
+const text=result.data.text.trim().replace(/\s/g,'');
+const clean=text.replace(/%$/,'');
+const value=Number(clean);
+$('raw').value+=names[index]+' '+side+' '+text+'\n';
+
+if(/^\d{1,4}\.\d{1,2}$/.test(clean)
+&&Number.isFinite(value)
+&&value<=3000
+&&result.data.confidence>=60){
+$(side+index).value=value;
+count++;
+}
+
+progress++;
+$('status').textContent='読み取り中 '+progress+'/44';
+}
+}
+}
+$('status').textContent=count+'/44個の数値を抽出しました。空欄や誤認識を画像と照合してください。';
+}catch(error){
+$('status').textContent='読み取りに失敗しました。手入力でも診断できます。';
+}finally{
+if(worker){
+try{await worker.terminate()}catch(e){}
+}
+$('readButton').disabled=false;
+}
+};
+})();
+</script>
 </body>
 </html>
