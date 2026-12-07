@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>寺子屋 Ver.8 読取テスト</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf6ee;color:#51445e;font-family:sans-serif}
+main{max-width:650px;margin:auto;padding:16px}
+header,footer{text-align:center;padding:20px}
+h1,h2{color:#80609e}
+h1{font-size:26px}
+section{background:white;border:1px solid #e5d8f2;border-radius:20px;padding:16px;margin-bottom:16px}
+button,input{font:inherit}
+button{background:#eee3f8;border:1px solid #d8c7ea;border-radius:12px;padding:14px;color:#51445e;margin:8px 0}
+button:disabled{opacity:.5}
+input[type=file]{width:100%;margin:12px 0}
+input[type=number]{width:100%;min-width:0;padding:9px;border:1px solid #d8c7ea;border-radius:10px;background:#faf7fc;color:#51445e}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+td,th{padding:8px 3px;border-bottom:1px solid #e9e0ef;font-size:13px}
+th:first-child{width:36%}
+.enemy{color:#b85e70}
+.mine{color:#407dab}
+.missing{background:#fff0dc!important}
+.conflict{background:#ffe1e9!important}
+progress{width:100%;accent-color:#a78bce}
+#notice{line-height:1.8}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+img{width:80px;border-radius:8px;margin:4px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>🐈 聖霊伝説 寺子屋</h1>
+<p>スクショ読み取り Ver.8 テスト版</p>
+</header>
+
+<section>
+<h2>📸 スクショを選択</h2>
+<p>会心から急速までが写った画像を選択してください。枚数・順番・重複は自由です。</p>
+<input id="files" type="file" accept="image/*" multiple>
+<div id="previews"></div>
+<button id="read">画像を一括で読み取る</button>
+<button id="clear">クリア</button>
+<progress id="progress" max="100" value="0"></progress>
+<p id="status">画像を選択してください。</p>
+<details>
+<summary>読み取った文字を確認</summary>
+<pre id="raw"></pre>
+</details>
+</section>
+
+<section>
+<h2>🌷 読み取り結果</h2>
+<p>防御貫通とブロックは万単位です。元画像と照合してください。</p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th class="enemy">相手</th>
+<th class="mine">自分</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+<p id="notice"></p>
+</section>
+
+<footer>🐾 wawawaroom ・ 寺子屋<br>非公式攻略サイト</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+
+const names=[
+'会心','会心抵抗','会心ダメ','会心ブロック',
+'破撃','破撃抵抗','破撃ダメ','破撃ブロック',
+'破霊','破霊抵抗','破霊ダメ','破霊ブロック',
+'全般ダメボーナス','全般ダメ軽減',
+'防御貫通','ブロック',
+'回避','回避無視','守御','守御無視',
+'冷却短縮','急速'
+];
+
+function normalize(s){
+return s.normalize('NFKC')
+.replace(/\s/g,'')
+.replace(/守護/g,'守御')
+.replace(/破靈/g,'破霊')
+.replace(/全盤/g,'全般')
+.replace(/[，,]/g,'.');
+}
+
+function build(){
+$('rows').innerHTML=names.map((n,i)=>
+'<tr><td>'+n+'</td>'+
+'<td><input type="number" step="any" id="e'+i+'"></td>'+
+'<td><input type="number" step="any" id="m'+i+'"></td></tr>'
+).join('');
+}
+
+build();
+
+const conflicts=new Map();
+
+function put(id,value){
+const el=$(id);
+if(!el||!Number.isFinite(value))return;
+
+if(el.value===''){
+el.value=value;
+}else if(Number(el.value)!==value){
+const a=conflicts.get(id)||[Number(el.value)];
+if(!a.includes(value))a.push(value);
+conflicts.set(id,a);
+}
+}
+
+function update(){
+let count=0;
+const missing=[];
+const warnings=[];
+
+names.forEach((n,i)=>{
+for(const side of ['e','m']){
+const id=side+i;
+const el=$(id);
+
+el.classList.toggle('missing',el.value==='');
+el.classList.toggle('conflict',conflicts.has(id));
+
+if(el.value!=='')count++;
+else missing.push((side==='e'?'相手：':'自分：')+n);
+
+if(conflicts.has(id)){
+warnings.push(n+' '+(side==='e'?'相手':'自分')+
+'：'+conflicts.get(id).join(' / '));
+}
+}
+});
+
+$('notice').textContent=
+count+'/44個 入力済み。'+
+(missing.length?'\n未入力：'+missing.join('、'):'\n全項目入力済み。')+
+(warnings.length?'\n数値の不一致：'+warnings.join('、'):'');
+$('notice').style.whiteSpace='pre-wrap';
+}
+
+$('rows').addEventListener('input',e=>{
+conflicts.delete(e.target.id);
+update();
+});
+
+function loadImage(file){
+return new Promise((resolve,reject)=>{
+const img=new Image();
+const url=URL.createObjectURL(file);
+img.onload=()=>{
+URL.revokeObjectURL(url);
+resolve(img);
+};
+img.onerror=()=>{
+URL.revokeObjectURL(url);
+reject(new Error('画像を開けません'));
+};
+img.src=url;
+});
+}
+
+function canvasFor(img,gray){
+const scale=Math.min(2.5,2200/img.width,3200/img.height);
+const c=document.createElement('canvas');
+c.width=Math.round(img.width*scale);
+c.height=Math.round(img.height*scale);
+const ctx=c.getContext('2d');
+if(gray)ctx.filter='grayscale(100%) contrast(150%)';
+ctx.drawImage(img,0,0,c.width,c.height);
+return c;
+}
+
+function identify(text){
+const t=normalize(text);
+const sorted=[...names].sort((a,b)=>b.length-a.length);
+for(const n of sorted){
+if(t.includes(n)){
+return names.indexOf(n);
+}
+}
+return -1;
+}
+
+function numbers(text){
+return [...normalize(text).matchAll(/\d+(?:\.\d{1,2})?[%万]/g)]
+.map(m=>({
+value:parseFloat(m[0]),
+unit:m[0].slice(-1)
+}));
+}
+
+function extract(data,retry){
+const lines=data.lines||[];
+
+for(const line of lines){
+const text=normalize(line.text);
+const index=identify(text);
+if(index<0)continue;
+
+const label=names[index];
+const pos=text.indexOf(label);
+const tail=text.slice(pos+label.length);
+const unit=index===14||index===15?'万':'%';
+const values=numbers(tail).filter(v=>v.unit===unit);
+
+if(values.length!==2)continue;
+
+for(let j=0;j<2;j++){
+const id=(j===0?'e':'m')+index;
+const v=values[j].value;
+
+if(v<0||v>3000)continue;
+
+if(retry&&$(id).value!=='')continue;
+put(id,v);
+}
+}
+update();
+}
+
+$('files').onchange=()=>{
+$('previews').replaceChildren();
+for(const file of $('files').files){
+const img=document.createElement('img');
+const url=URL.createObjectURL(file);
+img.onload=()=>URL.revokeObjectURL(url);
+img.src=url;
+$('previews').appendChild(img);
+}
+$('status').textContent=$('files').files.length+'枚選択済み';
+};
+
+$('clear').onclick=()=>{
+conflicts.clear();
+build();
+$('raw').textContent='';
+$('files').value='';
+$('previews').replaceChildren();
+$('progress').value=0;
+$('status').textContent='画像を選択してください。';
+update();
+};
+
+$('read').onclick=async()=>{
+const files=Array.from($('files').files);
+
+if(!files.length){
+$('status').textContent='画像を選択してください。';
+return;
+}
+
+$('read').disabled=true;
+$('clear').disabled=true;
+$('files').disabled=true;
+$('raw').textContent='';
+conflicts.clear();
+build();
+update();
+
+let worker;
+
+try{
+$('status').textContent='文字認識を準備中…';
+
+worker=await Tesseract.createWorker('jpn+eng',1);
+
+await worker.setParameters({
+tessedit_pageseg_mode:'6',
+preserve_interword_spaces:'1'
+});
+
+for(let pass=0;pass<2;pass++){
+for(let i=0;i<files.length;i++){
+$('status').textContent=
+(pass===0?'読み取り中：':'再読み取り中：')+
+(i+1)+'/'+files.length+'枚';
+
+const img=await loadImage(files[i]);
+const canvas=canvasFor(img,pass===1);
+const result=await worker.recognize(canvas);
+
+$('raw').textContent+=
+'\n画像 '+(i+1)+' / '+(pass+1)+'回目\n'+
+result.data.text+'\n';
+
+extract(result.data,pass===1);
+
+canvas.width=1;
+canvas.height=1;
+
+$('progress').value=
+(pass*files.length+i+1)/(files.length*2)*100;
+}
+
+const complete=names.every((n,i)=>
+$('e'+i).value!==''&&$('m'+i).value!==''
+);
+
+if(complete)break;
+}
+
+$('progress').value=100;
+$('status').textContent=
+'読み取り完了！数値と空欄を確認してください。';
+
+}catch(e){
+$('status').textContent=
+'読み取りに失敗しました：'+e.message;
+}finally{
+if(worker){
+try{await worker.terminate()}catch(e){}
+}
+$('read').disabled=false;
+$('clear').disabled=false;
+$('files').disabled=false;
+update();
+}
+};
+
+update();
+</script>
+</body>
+</html>
