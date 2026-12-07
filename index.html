@@ -626,6 +626,128 @@ out.innerHTML=h;
 
 $('confirmed').onchange=window.diagnose;
 </script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+(function(){
+const result=document.getElementById('diagnosis');
+const area=document.createElement('div');
+area.style.cssText='margin-top:18px;text-align:center';
+area.hidden=true;
+area.innerHTML=`
+<button id="makeImage" style="width:100%;background:#eee3f8;margin-bottom:10px">
+📸 診断結果を画像にする
+</button>
+<div id="imageMessage"></div>
+<div id="imagePreview"></div>
+<button id="shareResult" hidden style="width:100%;background:#e1eef9;margin-top:10px">
+📤 診断結果を共有する
+</button>
+<a id="saveResult" hidden style="display:block;margin:12px;color:#80609e" download="terakoya-result.png">
+画像ファイルを保存
+</a>
+`;
+result.after(area);
+
+let imageFile=null;
+let imageUrl=null;
+let version=0;
+
+function resetImage(){
+version++;
+imageFile=null;
+if(imageUrl)URL.revokeObjectURL(imageUrl);
+imageUrl=null;
+$('imagePreview').innerHTML='';
+$('imageMessage').textContent='';
+$('shareResult').hidden=true;
+$('saveResult').hidden=true;
+area.hidden=!result.querySelector('table');
+}
+
+new MutationObserver(resetImage).observe(result,{
+childList:true,subtree:true,characterData:true
+});
+
+$('makeImage').onclick=async function(){
+if(!$('confirmed').checked||!result.querySelector('table')){
+return;
+}
+if(!window.html2canvas){
+$('imageMessage').textContent='画像作成機能を読み込めませんでした。再読み込みしてください。';
+return;
+}
+resetImage();
+const current=version;
+this.disabled=true;
+$('imageMessage').textContent='画像を作成しています…';
+
+const sheet=document.createElement('div');
+sheet.style.cssText='position:absolute;left:-10000px;top:0;width:540px;padding:24px;background:#faf6ee;color:#51445e;font-family:system-ui,sans-serif;font-size:16px;';
+sheet.innerHTML=`
+<div style="text-align:center;padding:16px;background:#eee3f8;border-radius:20px">
+<div style="font-size:32px">🐈🌷🐾</div>
+<h2 style="color:#80609e;margin:8px">聖霊伝説 寺子屋</h2>
+<p>戦闘ステータス診断</p>
+</div>
+<div style="background:white;padding:16px;border-radius:20px;margin-top:14px">
+${result.innerHTML}
+</div>
+<div style="text-align:center;font-size:12px;margin-top:20px;color:#80609e">
+🐾 みんなで学んで強くなろう ♡<br>
+wawawaroom ・ 寺子屋<br>
+非公式攻略サイト
+</div>
+`;
+document.body.appendChild(sheet);
+try{
+if(document.fonts)await document.fonts.ready;
+const canvas=await html2canvas(sheet,{
+scale:2,
+backgroundColor:'#faf6ee',
+logging:false,
+windowWidth:650
+});
+const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+if(!blob)throw new Error('画像作成失敗');
+if(current!==version)return;
+imageFile=new File([blob],'terakoya-result.png',{type:'image/png'});
+imageUrl=URL.createObjectURL(blob);
+const img=document.createElement('img');
+img.src=imageUrl;
+img.alt='寺子屋の戦闘診断結果';
+img.style.cssText='width:100%;border-radius:14px;margin-top:12px';
+$('imagePreview').replaceChildren(img);
+$('imageMessage').textContent='画像を長押しすると保存できます。';
+$('saveResult').href=imageUrl;
+$('saveResult').hidden=false;
+$('shareResult').hidden=false;
+}catch(e){
+$('imageMessage').textContent='画像の作成に失敗しました。もう一度お試しください。';
+}finally{
+sheet.remove();
+this.disabled=false;
+}
+};
+
+$('shareResult').onclick=async function(){
+if(!imageFile)return;
+try{
+if(navigator.canShare&&navigator.canShare({files:[imageFile]})){
+await navigator.share({
+files:[imageFile],
+title:'寺子屋・戦闘ステータス診断'
+});
+}else{
+$('imageMessage').textContent='画像を保存してからLINEやDiscordで共有してください。';
+}
+}catch(e){
+if(e.name!=='AbortError'){
+$('imageMessage').textContent='共有できない場合は画像を長押しして保存してください。';
+}
+}
+};
+})();
+</script>
 </body>
   
 </html>
