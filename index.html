@@ -522,5 +522,110 @@ $('readButton').disabled=false;
 };
 })();
 </script>
+<script>
+window.diagnose=function(){
+const out=$('diagnosis');
+if(!$('confirmed').checked){
+out.textContent='数値を確認してください。';
+return;
+}
+
+let h='<h3>📊 戦闘ステータス診断</h3>';
+let tips=[],strengths=[];
+
+h+='<table><tr><th>項目</th><th>自分</th><th>相手</th><th>比較</th></tr>';
+
+function row(name,a,b,unit=''){
+const f=v=>v===null?'未判定':fmt(v)+unit;
+let text='未判定',color='#888';
+if(a!==null&&b!==null){
+const d=a-b;
+if(Math.abs(d)<0.00001){
+text='互角';
+}else if(d>0){
+text='優位';color='#398052';
+}else{
+text='劣位';color='#bd5069';
+}
+}
+h+='<tr><td>'+name+'</td>';
+h+='<td class="blue">'+f(a)+'</td>';
+h+='<td class="red">'+f(b)+'</td>';
+h+='<td style="color:'+color+';font-weight:bold">'+text+'</td></tr>';
+}
+
+for(const k of ['会心','破撃','破霊']){
+const a=diff('m',k,k+'抵抗');
+const b=diff('e',k,k+'抵抗');
+const c=diff('m',k+'ダメ',k+'ブロック');
+const d=diff('e',k+'ダメ',k+'ブロック');
+
+row(k,a,b);
+row(k+'ダメ差',c,d);
+
+if(a!==null&&a<=0){
+tips.push(k+'：現在の数値では発生しません。相手の抵抗を超えるには'+fmt(-a)+'ポイントより多く必要です。'+(c!==null&&c>0?' ダメージ系を活かすためにも発生系を強化しましょう。':''));
+}else if(a!==null&&c!==null&&c<=0){
+tips.push(k+'ダメ：追加ダメージ効果を得るには'+fmt(-c)+'ポイントより多く必要です。');
+}
+
+if(a!==null&&b!==null&&a>0&&a>b){
+strengths.push(k+'：相手より発生系の差分が大きいです。');
+}
+}
+
+for(const k of ['回避','守護']){
+const cap=k==='回避'?70:90;
+const a=diff('m',k,k+'無視');
+const b=diff('e',k,k+'無視');
+row(k==='守護'?'守護上限':k,
+a===null?null:clamp(a,cap),
+b===null?null:clamp(b,cap),'%');
+
+if(a!==null){
+if(a>=cap){
+strengths.push(k+'：この相手に対して上限'+cap+'％に到達しています。');
+}else{
+tips.push(k+'：上限まであと'+fmt(cap-a)+'ポイントです。');
+}
+}
+}
+
+row('全般ダメ差',
+diff('m','全般ダメボーナス','全般ダメ軽減'),
+diff('e','全般ダメボーナス','全般ダメ軽減'));
+
+row('防御貫通差',
+diff('m','防御貫通','ブロック'),
+diff('e','防御貫通','ブロック'),'万');
+
+row('冷却短縮',
+val('m','冷却短縮'),
+val('e','冷却短縮'),'%');
+
+row('急速',
+val('m','急速'),
+val('e','急速'),'%');
+
+h+='</table>';
+
+h+='<div style="background:#fbe3e9;border-radius:16px;padding:16px;margin-top:18px">';
+h+='<h3>🌱 強化候補</h3>';
+h+=tips.length?tips.map(t=>'<p>・'+t+'</p>').join(''):'<p>確認できた範囲で不足項目はありません。</p>';
+h+='</div>';
+
+h+='<div style="background:#e3efdf;border-radius:16px;padding:16px;margin-top:14px">';
+h+='<h3>🌷 あなたの強み</h3>';
+h+=strengths.length?strengths.map(t=>'<p>・'+t+'</p>').join(''):'<p>確認できた範囲では該当項目がありません。</p>';
+h+='</div>';
+
+h+='<p class="note">優位・劣位は項目ごとの数値比較です。発生率や実際のダメージ倍率、勝敗を示すものではありません。発生しない場合、対応する追加ダメージ効果は活かせません。守護は最大軽減効果の上限です。全般ダメ・防御貫通は参考差分です。騎乗・衣装・神器などの別枠効果は含みません。</p>';
+
+out.innerHTML=h;
+};
+
+$('confirmed').onchange=window.diagnose;
+</script>
 </body>
+  
 </html>
