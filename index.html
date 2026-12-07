@@ -2,35 +2,55 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>聖霊伝説 寺子屋</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#faf6ee;color:#51445e;font-family:system-ui,sans-serif}
-main{max-width:520px;margin:auto;padding:22px}
-header{text-align:center;padding:20px 0}
-h1{font-size:27px;color:#9273b2;margin-bottom:8px}
+main{max-width:600px;margin:auto;padding:18px}
+header{text-align:center;padding:24px 0}
+h1{font-size:28px;color:#80609e;margin:10px 0}
 h2{font-size:21px}
-section{background:white;border:2px solid #e5d8f2;border-radius:22px;padding:20px;box-shadow:0 5px 18px #80609912}
+p{line-height:1.7}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+.tile{border:1px solid #ded3e5;border-radius:20px;padding:18px 6px;min-height:135px;width:100%;box-shadow:0 4px 10px #8060990d}
+.emoji{display:block;font-size:32px;margin-bottom:8px}
+.tile strong{display:block;font-size:15px}
+.tile small{display:block;margin-top:8px;font-size:12px}
+.panel{background:white;border:2px solid #e5d8f2;border-radius:22px;padding:18px;margin-top:18px}
+[hidden]{display:none!important}
+.back{background:#eee3f8;border:0;border-radius:12px;padding:12px 18px;margin-bottom:12px}
 label{display:block;font-weight:bold;margin-top:20px}
-input[type=number]{width:100%;font-size:24px;padding:10px;border:1px solid #dbcce9;border-radius:12px;color:#51445e;background:#fcf9ff}
-input[type=range]{width:100%;accent-color:#a78bce;margin:16px 0}
-.result{text-align:center;background:#f1e8fa;border-radius:18px;padding:20px;margin-top:18px}
+input[type=number]{width:100%;font-size:24px;padding:10px;border:1px solid #dbcce9;border-radius:12px;background:#fcf9ff;color:#51445e}
+input[type=range]{width:100%;accent-color:#a78bce;margin:18px 0}
+.result{text-align:center;background:#f1e8fa;border-radius:18px;padding:20px}
 #result{font-size:46px;font-weight:bold;color:#8763b1}
 .track{background:#ddd4e7;border-radius:20px;height:12px;overflow:hidden}
-#bar{background:#ae91d4;height:100%;transition:width .15s}
-small{display:block;line-height:1.8;margin-top:18px;color:#81768b}
-footer{text-align:center;padding:25px;font-size:13px;color:#9273b2}
+#bar{background:#ae91d4;height:100%}
+.note{font-size:12px;line-height:1.8;color:#71667b}
+footer{text-align:center;padding:25px;font-size:12px;color:#80609e}
 </style>
 </head>
 <body>
 <main>
 <header>
-<div style="font-size:42px">🐈🐾</div>
+<div style="font-size:42px">🐈🌷🐾</div>
 <h1>聖霊伝説 寺子屋</h1>
 <p>みんなで学んで強くなろう ♡</p>
 </header>
-<section>
+<nav id="home" class="grid">
+<button class="tile" style="background:#eee3f8" onclick="show('calc')"><span class="emoji">🧮</span><strong>ステータス計算機</strong><small>守護シミュレーター</small></button>
+<button class="tile" style="background:#fbe3e9" onclick="soon('職業別攻略')"><span class="emoji">⚔️</span><strong>職業別攻略</strong><small>準備中</small></button>
+<button class="tile" style="background:#f7e7ef" onclick="soon('式神情報')"><span class="emoji">🌸</span><strong>式神情報</strong><small>準備中</small></button>
+<button class="tile" style="background:#e1eef9" onclick="soon('霊獣情報')"><span class="emoji">🐉</span><strong>霊獣情報</strong><small>準備中</small></button>
+<button class="tile" style="background:#f9edcf" onclick="soon('育成優先度')"><span class="emoji">💎</span><strong>育成優先度</strong><small>準備中</small></button>
+<button class="tile" style="background:#e3efdf" onclick="soon('検証データ')"><span class="emoji">📊</span><strong>検証データ</strong><small>準備中</small></button>
+<button class="tile" style="background:#f8e5d7" onclick="soon('イベント情報')"><span class="emoji">📅</span><strong>イベント情報</strong><small>準備中</small></button>
+<button class="tile" style="background:#e7e3f6" onclick="show('dictionary')"><span class="emoji">📚</span><strong>ステータス辞典</strong><small>一部掲載中</small></button>
+</nav>
+<section id="calc" class="panel" hidden>
+<button class="back" onclick="show('home')">← トップに戻る</button>
 <h2>🛡️ 守護シミュレーター</h2>
 <label for="guard">自身の守護（％）</label>
 <input id="guard" type="number" min="0" step="0.01" value="130">
@@ -40,33 +60,52 @@ footer{text-align:center;padding:25px;font-size:13px;color:#9273b2}
 <input id="is" type="range" min="0" max="300" step="0.1" value="30" aria-label="相手の守護無視">
 <div class="result">
 <div>有効守護値の上限</div>
-<div id="result">90％</div>
+<div id="result" aria-live="polite">90％</div>
 <div class="track"><div id="bar"></div></div>
 <p>上限90％に必要な守護</p>
 <strong id="needed"></strong>
 <p id="message"></p>
 </div>
-<small>
-🌷 HP100％時の守護による軽減効果は0％。HPが減るにつれて効果が上昇し、HP15％で最大効果に達するとの回答があります。<br><br>
-※公式LINEのAIサポート回答を基にした試算です。HPによる変動の詳細な計算式は未確認です。実際のゲーム内情報を優先してください。公式サイトではありません。
-</small>
+<p class="note">公式LINEのAIサポート回答に基づく試算です。HPによる効果の変動や詳細な計算順序は未確認です。</p>
 </section>
-<footer>🐾 wawawaroom ・ 寺子屋 🐾</footer>
+<section id="dictionary" class="panel" hidden>
+<button class="back" onclick="show('home')">← トップに戻る</button>
+<h2>📚 ステータス辞典</h2>
+<h3>🛡️ 守護</h3>
+<p>公式LINEのAIサポートによると、HP100％時の軽減効果は0％。HPが減少するにつれて効果が高まり、HP15％で最大効果に達します。</p>
+<h3>⚔️ 守護無視</h3>
+<p>相手の守護に対抗するステータス。守護無視を差し引いた後の守護の有効上限は90％との回答です。</p>
+<p>例：守護130％ − 守護無視30％ ＝ 100％ → 上限90％</p>
+<p class="note">公式AIサポート回答に基づく情報です。詳細な計算式は検証中。実際のゲーム内情報を優先してください。</p>
+<button class="back" onclick="show('calc')">守護シミュレーターを使う</button>
+</section>
+<section id="pending" class="panel" hidden>
+<button class="back" onclick="show('home')">← トップに戻る</button>
+<h2 id="pendingTitle"></h2>
+<p>🐾 ただいま準備中です。</p>
+</section>
+<footer>🐾 wawawaroom ・ 寺子屋 🐾<br>非公式攻略サイト</footer>
 </main>
 <script>
-const g=document.getElementById('guard');
-const i=document.getElementById('ignore');
-const gs=document.getElementById('gs');
-const is=document.getElementById('is');
+const $=id=>document.getElementById(id);
+function show(id){
+['home','calc','dictionary','pending'].forEach(k=>$(k).hidden=k!==id);
+window.scrollTo(0,0);
+}
+function soon(name){
+$('pendingTitle').textContent=name;
+show('pending');
+}
+const g=$('guard'),i=$('ignore'),gs=$('gs'),is=$('is');
 const fmt=n=>Number(n.toFixed(2));
 function update(){
 const a=Math.max(0,Number(g.value)||0);
 const b=Math.max(0,Number(i.value)||0);
 const r=Math.min(90,Math.max(0,a-b));
-document.getElementById('result').textContent=fmt(r)+'％';
-document.getElementById('bar').style.width=(r/90*100)+'%';
-document.getElementById('needed').textContent=fmt(b+90)+'％';
-document.getElementById('message').textContent=a>=b+90?'🎉 上限に到達！':'あと '+fmt(b+90-a)+'％ 必要';
+$('result').textContent=fmt(r)+'％';
+$('bar').style.width=(r/90*100)+'%';
+$('needed').textContent=fmt(b+90)+'％';
+$('message').textContent=a>=b+90?'🎉 上限に到達！':'あと '+fmt(b+90-a)+'％ 必要';
 gs.value=a;
 is.value=b;
 }
