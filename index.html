@@ -41,6 +41,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);border-radius:16px;padding:14px;background:#eef6ec;min-height:52px;font-size:16px}
 button:active{transform:scale(.98)}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:bold;width:100%}
+button.primary.ready{box-shadow:0 4px 14px rgba(95,158,110,.45)}
 button:disabled{opacity:.55}
 .tile{position:relative;min-height:118px;width:100%;font-weight:bold;font-size:17px;border-radius:20px;box-shadow:inset 0 2px 0 rgba(255,255,255,.8),inset 0 -3px 0 rgba(95,158,110,.10),0 4px 10px rgba(95,158,110,.20);transition:transform .15s ease,box-shadow .15s ease}
 .tile:hover{transform:translateY(-2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.8),inset 0 -3px 0 rgba(95,158,110,.10),0 8px 16px rgba(95,158,110,.26)}
@@ -104,6 +105,9 @@ td.missing-name{color:#b03a4e;font-weight:bold}
 .showTrait{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 2px 5px rgba(95,158,110,.10)}
 .showTraitName{display:block;font-weight:bold;font-size:16px}
 .showTraitFx{display:block;font-size:12px;color:#71667b;margin-top:4px;line-height:1.6}
+.footNote{margin:26px 0 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;font-size:14px;line-height:1.8;color:#5b5266;box-shadow:0 2px 5px rgba(95,158,110,.10)}
+.footNote p{margin:0 0 8px}
+.footNote p:last-child{margin-bottom:0}
 footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 </style>
 </head>
@@ -187,10 +191,11 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <tbody id="rows"></tbody>
 </table>
 <label>
-<input type="checkbox" id="confirmed" onchange="diagnose()">
+<input type="checkbox" id="confirmed" onchange="syncDiagBtn()">
 数値を確認しました
 </label>
-<button class="primary" onclick="diagnose()">一括診断する</button>
+<button id="diagBtn" class="primary" onclick="diagnose()" disabled>一括診断する</button>
+<p class="note">数値を確認したらチェックを入れて、「一括診断する」を押してください。</p>
 <div id="diagnosis"></div>
 </section>
 
@@ -244,6 +249,11 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <div id="showcaseCard"></div>
 </section>
 
+<div class="footNote">
+<p>このサイトは、ファンが作った非公式の応援サイトです。ゲーム公式とは関係ありません。</p>
+<p>スクショの読み取りはお手伝いのためのもので、数字が読み間違うこともあります。診断の前に、数字が合っているか確認をお願いします。</p>
+<p>みんなに喜んでもらいたくて作ったサイトです。あたたかく使ってもらえるとうれしいです🐢🍀</p>
+</div>
 <footer>
 🐢 wawawaroom ・ 寺子屋 🍀
 <br>非公式攻略サイト
@@ -357,6 +367,16 @@ $('rows').innerHTML=names.map((n,i)=>
 function invalidate(){
   $('confirmed').checked=false;
   $('diagnosis').innerHTML='';
+  syncDiagBtn();
+}
+/* チェックは「確認した」の意思表示だけ。診断の実行はボタンだけにし、
+   未チェックの間はボタンを押せないようにして流れを分かりやすくする。 */
+function syncDiagBtn(){
+  const b=$('diagBtn');
+  if(!b) return;
+  const on=$('confirmed').checked;
+  b.disabled=!on;
+  b.classList.toggle('ready',on);
 }
 /* ---- 読み取れなかった項目の検出と案内 ----
    空欄セルを目立たせ、上部のお知らせに項目名（片側だけ欠けた場合は
@@ -771,8 +791,17 @@ function acceptVal(name,v){
   if(WAN_ITEMS.has(name)&&v.fixed&&v.value>=100) return false;
   return true;
 }
-async function scanOneImage(worker,img,fileName){
+async function scanOneImage(worker,img,origImg,fileName){
   const panel=detectPanel(img)||{x:Math.round(img.width*0.10),y:Math.round(img.height*0.25),w:Math.round(img.width*0.80),h:Math.round(img.height*0.40)};
+  /* 色分離再読の切り出しは、縮小前の原寸画像から取る。縮小時の
+     再サンプリングはブラウザ依存で、色分離した数字の字形まで変えて
+     しまうことがあり、panel と同じ字形混同（9→0）を色分離側も
+     共有してしまう（実機 iPhone の v20 で、回避・相手の 350.91 が
+     色分離チェックをすり抜けて素通りした主因）。panel 全体パスは
+     メモリ節約のため縮小画像のままとし、行単位の小さい切り出し
+     だけ原寸から取り直して、独立した証拠を保つ。 */
+  const srcK=(origImg&&img.width&&origImg.width!==img.width)?origImg.width/img.width:1;
+  const drawSepSrc=(rect,outW)=> srcK===1? drawRegion(img,rect,outW) : drawRegion(origImg,{x:Math.round(rect.x*srcK),y:Math.round(rect.y*srcK),w:Math.round(rect.w*srcK),h:Math.round(rect.h*srcK)},Math.round(outW*srcK));
   const colorC=drawRegion(img,panel,1600);
   const binC=binarizeCanvas(colorC);
   const altRect={x:Math.round(img.width*0.10),y:Math.round(img.height*0.25),w:Math.round(img.width*0.80),h:Math.round(img.height*0.40)};
@@ -949,9 +978,9 @@ async function scanOneImage(worker,img,fileName){
     }
     await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.%'});
     for(const [side,mode] of [['e','red'],['m','blue']]){
-      const sepSrc=drawRegion(img,rect,panel.w);
+      const sepSrc=drawSepSrc(rect,panel.w);
       const sep=colorFilterCanvas(sepSrc,mode); releaseCanvas(sepSrc);
-      const sep3=drawRegion(img,rect,panel.w*3);
+      const sep3=drawSepSrc(rect,panel.w*3);
       const sctx=sep3.getContext('2d'); sctx.drawImage(sep,0,0,sep3.width,sep3.height);
       const r=await worker.recognize(sep3);
       releaseCanvas(sep3);
@@ -969,7 +998,7 @@ async function scanOneImage(worker,img,fileName){
          sepValue でつなぎ直して候補に加える。
          ※同じ値が2回読めた場合に1件分へ統合する案は検証で悪化した
          （正しい値側の証拠まで弱くなった）ため採用していない。 */
-      const sep4=drawRegion(img,rect,panel.w*4);
+      const sep4=drawSepSrc(rect,panel.w*4);
       const sctx4=sep4.getContext('2d'); sctx4.drawImage(sep,0,0,sep4.width,sep4.height);
       releaseCanvas(sep);
       await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
@@ -1060,11 +1089,28 @@ async function scanOneImage(worker,img,fileName){
           if(only09&&anyDiff){ sepContest=true; sepVal=seps[0].value; }
         }
       }
+      /* 色分離の読みが割れた場合の追加監査（v21）: 色分離が全て一致
+         しなくても、その中に勝者と 0↔9 置換だけで違う読み（9 側の
+         候補）があれば、panel 値の 0 が 9 の化けである疑いが具体的に
+         残る。実機では色分離の読み自体が環境で割れることがあり、
+         「全て一致」を要求する上のルールだけでは誤値が素通りした
+         （回避・相手 350.91）。その候補を勝者として空欄化し、救済の
+         色分離確認（原寸切り出し）に委ねる。0↔9 と無関係な割れ
+         （末尾の 5↔6 等）や、色分離が読めなかった場合は対象に
+         しない（健全な値を空欄化しないため）。 */
+      let sepVarOnly=false;
+      if(!sepContest&&v&&!v.contested&&!exempt&&results[name]&&results[name][side]===v.value&&panelZero[name]&&panelZero[name][side]){
+        const seps2=cell[side].filter(c=>c.sep);
+        const dV=String(v.value).replace('.','');
+        const is09Var=x=>{ const dS=String(x).replace('.',''); if(dS.length!==dV.length||dS===dV) return false; for(let i=0;i<dS.length;i++){ if(dS[i]===dV[i]) continue; if((dS[i]==='0'&&dV[i]==='9')||(dS[i]==='9'&&dV[i]==='0')) continue; return false; } return true; };
+        const varCand=seps2.map(c=>c.value).find(is09Var);
+        if(varCand!==undefined){ sepContest=true; sepVal=varCand; sepVarOnly=true; }
+      }
       if(sepContest){
         (contestedBlank[name] ||= new Map()).set(side,sepVal);
         sepBlank.add(name+'|'+side);
         delete results[name][side];
-        $('raw').value+='色分離再読が '+sepVal+' で一致し panel 値 '+v.value+' と食い違うため空欄にします: '+name+' '+side+'\n';
+        $('raw').value+=(sepVarOnly? '色分離再読に 0↔9 置換の別読み '+sepVal+' があるため空欄にします: ' : '色分離再読が '+sepVal+' で一致し panel 値 '+v.value+' と食い違うため空欄にします: ')+name+' '+side+'\n';
         continue;
       }
       if(v&&v.contested&&!exempt) (contestedBlank[name] ||= new Map()).set(side,v.value);
@@ -1181,15 +1227,15 @@ async function scanOneImage(worker,img,fileName){
           if(!sepBlank.has(name+'|'+side)) continue;
           const cw=contestedBlank[name]?contestedBlank[name].get(side):undefined;
           if(cw===undefined) continue;
-          const sepSrcR=drawRegion(img,rect,panel.w);
+          const sepSrcR=drawSepSrc(rect,panel.w);
           const sepBase=colorFilterCanvas(sepSrcR,side==='e'?'red':'blue'); releaseCanvas(sepSrcR);
-          const sep3=drawRegion(img,rect,panel.w*3);
+          const sep3=drawSepSrc(rect,panel.w*3);
           sep3.getContext('2d').drawImage(sepBase,0,0,sep3.width,sep3.height);
           const r3=await worker.recognize(sep3);
           releaseCanvas(sep3);
           const sv3=sepValue(r3.data.text);
           await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
-          const sep4=drawRegion(img,rect,panel.w*4);
+          const sep4=drawSepSrc(rect,panel.w*4);
           sep4.getContext('2d').drawImage(sepBase,0,0,sep4.width,sep4.height);
           releaseCanvas(sepBase);
           const r4=await worker.recognize(sep4);
@@ -1259,9 +1305,10 @@ async function scanImages(){
       const fname=files[fi].name||('画像'+(fi+1));
       $('status').textContent='読み取り中 '+(fi+1)+'/'+files.length+'枚目…';
       try{
-        const img=shrinkForScan(await loadImage(files[fi]));
+        const origImg=await loadImage(files[fi]);
+        const img=shrinkForScan(origImg);
         let res;
-        try{ res=await scanOneImage(worker,img,fname); }
+        try{ res=await scanOneImage(worker,img,origImg,fname); }
         finally{ if(img&&img.tagName==='CANVAS') releaseCanvas(img); }
         for(const [name,v] of Object.entries(res)){
           const i=names.indexOf(name); if(i<0) continue;
