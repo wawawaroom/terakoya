@@ -402,12 +402,13 @@ function detectPanel(img){
     h:Math.round(h*(botR-topR)*1.0)
   };
 }
-function binarizeCanvas(src){
+function binarizeCanvas(src,th){
   const c=document.createElement('canvas'); c.width=src.width; c.height=src.height;
   const ctx=c.getContext('2d'); ctx.drawImage(src,0,0);
   const im=ctx.getImageData(0,0,c.width,c.height); const p=im.data;
+  const t=th||190;
   for(let i=0;i<p.length;i+=4){
-    const v=(0.3*p[i]+0.59*p[i+1]+0.11*p[i+2])<190?0:255;
+    const v=(0.3*p[i]+0.59*p[i+1]+0.11*p[i+2])<t?0:255;
     p[i]=p[i+1]=p[i+2]=v; p[i+3]=255;
   }
   ctx.putImageData(im,0,0); return c;
@@ -448,7 +449,11 @@ function bestName(text){
 }
 function tokenFromWord(text){
   text=text||'';
-  const m=/(\d+(?:\.\d+)?)/.exec(text); if(!m) return null;
+  /* 🔍アイコンと融合した単語（"2@395.48%" 等）には数字が複数含まれ、
+     先頭の数字はアイコンのゴミ。 小数点を含む数字を優先し、次に長い数字列を選ぶ */
+  const ms=[...text.matchAll(/(\d+(?:\.\d+)?)/g)]; if(!ms.length) return null;
+  ms.sort((a,b)=>((b[1].includes('.')?1:0)-(a[1].includes('.')?1:0))||(b[1].length-a[1].length));
+  const m=ms[0];
   const fragment=m.index>0&&text[m.index-1]==='.';
   const suffix=/%/.test(text)?'%':(/万/.test(text)?'万':'');
   const hasDot=m[1].includes('.');
@@ -457,6 +462,17 @@ function tokenFromWord(text){
   const dec=hasDot?m[1].split('.')[1].length:0;
   if(dec>2) value=Math.floor(value*100)/100; /* 矢印などが余分な桁として付いた場合の切り捨て */
   return {value,digits:String(value).replace('.',''),hasDot,suffix,clean:!!suffix,fragment,decPart:hasDot?m[1].split('.')[1]:''};
+}
+/* 色分離読みから最初に使える小数値を取得する。分離した文字は小数点の
+   後で割れることがある（"395. 48"）ため、点の後の空白を許す。
+   小数部が3桁以上の読み（117.400←117.44）は桁の誤読なので採用しない */
+function sepValue(text){
+  const t=text||'';
+  const m=/(\d+)\.\s*(\d+)/.exec(t);
+  if(m&&m[2].length<=2) return m[1]+'.'+m[2];
+  const re=/(\d+(?:\.\d+)?)%?/g; let mm;
+  while((mm=re.exec(t))!==null){ if(mm[1].includes('.')&&mm[1].split('.')[1].length<=2) return mm[1]; }
+  return null;
 }
 function lineCandidates(line,W){
   const words=[...(line.words||[])].sort((a,b)=>a.bbox.x0-b.bbox.x0);
@@ -542,20 +558,71 @@ function parsePass(data,W){
   return out;
 }
 function vote(cands){
+  /* 小数点付きで1000以上の候補は融合ゴミ読み（矢印やアイコンが余分な
+     先頭桁として付いたもの: 117.44→4117.44）。このゲームのステータスは
+     %でも最大で数百、万単位は「万」の数字自体が10〜20程度なので、
+     そのような候補は投票に参加させない。小数点なしの大きな読みは
+     対象外（下の fixed 補正で 4896→48.96 のように直す）。 */
+  cands=cands.filter(c=>!(c.hasDot&&c.value>=1000));
   if(!cands.length) return null;
   const groups={};
   for(const c of cands){
-    const g=groups[c.digits]||(groups[c.digits]={score:0,items:[]});
+    const g=groups[c.digits]||(groups[c.digits]={digits:c.digits,score:0,items:[]});
     g.score+=c.conf+20+(c.clean?40:0)+(c.sep?150:0);
     g.items.push(c);
   }
-  const arr=Object.values(groups).sort((a,b)=>b.score-a.score);
+  /* 先頭桁落ちの断片の票移譲：相手の値の横にある🔍アイコンが先頭の
+     桁と融合するため、カラー系の読みでは同じ数字が何度も末尾だけの
+     断片になる（395.48→5.48、560.97→97）。断片は「別の値への独立した
+     根拠」ではないので、数字列の末尾が断片と一致し小数部も矛盾しない
+     長い候補があり、その候補が断片の50%以上の票を既に持っていれば、
+     断片の票を長い候補へ移す。本当に短い値が一貫して読めている場合は
+     長い候補側の票が足りず移譲は起きない。移るのは票だけで、勝者の
+     値は常に長い候補自身の読みから取る（値の推測・書き換えはしない）。 */
+  /* グループの小数部は小数点付き候補の値から導出する（色分離読みや
+     行テキスト抽出の候補は decPart を持たないため、それと比較すると
+     「矛盾あり」と誤判定して移譲が止まってしまう）。 */
+  const decOf=g=>{ const it=g.items.find(i=>i.hasDot); if(!it) return null; if(it.decPart!==undefined) return it.decPart; const s=String(it.value); return s.includes('.')?s.split('.')[1]:''; };
+  const glist=Object.values(groups).sort((a,b)=>a.digits.length-b.digits.length||b.score-a.score);
+  const gone=new Set();
+  for(const g of glist){
+    if(gone.has(g)) continue;
+    let bestL=null;
+    for(const l of glist){
+      if(l===g||gone.has(l)||l.digits.length<=g.digits.length) continue;
+      if(!l.digits.endsWith(g.digits)) continue;
+      const gd=decOf(g), ld=decOf(l);
+      if(gd!==null&&ld!==null&&gd!==ld) continue;
+      if(!bestL||l.score>bestL.score) bestL=l;
+    }
+    if(bestL&&bestL.score>=g.score*0.5){ bestL.score+=g.score; gone.add(g); }
+  }
+  const arr=glist.filter(g=>!gone.has(g)).sort((a,b)=>b.score-a.score);
   const top=arr[0];
   const dotted=top.items.find(i=>i.hasDot);
   let value=dotted?dotted.value:top.items[0].value;
   let fixed=false;
   if(!dotted&&value>=1000){ value=value/100; fixed=true; } /* 小数点が落ちた読みの補正: 4896→48.96 */
-  return {value,conflict:arr.length>1&&arr[1].score>=top.score*0.30,fixed,dotted:!!dotted};
+  /* contested（読みが割れている）＝桁レベルで食い違う読みが拮抗している。
+     方針：間違った数値が入るくらいなら空欄＋手入力案内の方がよいので、
+     拮抗した勝者は採用せず空欄に回す。2つの形がある：
+     (a) 次点が勝者の75%以上（14.23 と 18.23 のような僅差の競合）
+     (b) 勝者自体が断片疑い：末尾が勝者と一致する長い候補が勝者の35%
+        以上の票を持っているのに上の移譲が発動しなかった場合。
+        断片を出すと 395.48→5.48 型の誤値になるため空欄にする。 */
+  let contested=false;
+  if(arr.length>1&&arr[1].score>=top.score*0.75) contested=true;
+  if(!contested){
+    for(const l of arr){
+      if(l===top||l.digits.length<=top.digits.length) continue;
+      if(!l.digits.endsWith(top.digits)) continue;
+      const gd=decOf(top), ld=decOf(l);
+      if(gd!==null&&ld!==null&&gd!==ld) continue;
+      if(l.score>=top.score*0.35) contested=true;
+      break;
+    }
+  }
+  return {value,conflict:arr.length>1&&arr[1].score>=top.score*0.30,fixed,dotted:!!dotted,ratio:arr.length>1?arr[1].score/top.score:0,digits:top.digits,contested};
 }
 /* 妥当性ガード：冷却短縮は小さい％値（実測では最大でも25程度）なので、
    小数点のない3桁の読み（18.1→181）は小数点落ちとみなして採用しない。
@@ -599,11 +666,20 @@ async function scanOneImage(worker,img,fileName){
   const missingSide={}; const conflictSet=new Set();
   for(const [name,cell] of Object.entries(merged)){
     results[name]={};
+    const pv={};
     for(const side of ['e','m']){
-      const v=vote(cell[side]);
-      if(!acceptVal(name,v)){ (missingSide[name] ||= []).push(side); if(v) $('raw').value+='不自然な読みを採用しませんでした: '+name+' '+side+' = '+v.value+'\n'; continue; }
+      const v=vote(cell[side]); pv[side]=v;
+      if(!acceptVal(name,v)||(v&&v.contested)){ (missingSide[name] ||= []).push(side); if(v) $('raw').value+=(v.contested?'読みが割れているため採用しませんでした: ':'不自然な読みを採用しませんでした: ')+name+' '+side+' = '+v.value+'\n'; continue; }
       results[name][side]=v.value;
       if(v.conflict||v.fixed) conflictSet.add(name);
+    }
+    /* 行内の左右の桁数の差：同じステータスの相手/味方なので桁数は
+       ほぼ揃う。片側だけ2桁以上短い勝者は、全パスが断片で一致して
+       しまい競合として検出できない桁落ち（395.48→5.48）の疑いが
+       あるため、多様な切り出しの行再読に回す。 */
+    if(pv.e&&pv.m&&!missingSide[name]&&Math.abs(pv.e.digits.length-pv.m.digits.length)>=2){
+      conflictSet.add(name);
+      $('raw').value+='左右の桁数に差があるため再読します: '+name+' (相手='+pv.e.value+' 味方='+pv.m.value+')\n';
     }
   }
   /* 行位置の推定：項目は固定順でほぼ等間隔に並ぶので、どのパスでも割り当て
@@ -682,21 +758,70 @@ async function scanOneImage(worker,img,fileName){
       const sep3=drawRegion(img,rect,panel.w*3);
       const sctx=sep3.getContext('2d'); sctx.drawImage(sep,0,0,sep3.width,sep3.height);
       const r=await worker.recognize(sep3);
-      const toks=[]; const re2=/(\d+(?:\.\d+)?)%?/g; let mm2;
-      while((mm2=re2.exec(r.data.text||''))!==null){ if(mm2[1].includes('.')&&mm2[1].split('.')[1].length<=2) toks.push(mm2[1]); }
-      /* 小数部が3桁以上の色分離読み（117.400←117.44）は桁の誤読。
-         切り捨てると別物の値（117.4）ができて投票で勝ってしまうため不採用にする */
-      if(toks.length){
-        let v=parseFloat(toks[0]);
+      /* 抽出は sepValue に任せる（小数部3桁以上の誤読は不採用、
+         小数点で割れた読み "395. 48" はつなぎ直す） */
+      const sv=sepValue(r.data.text);
+      if(sv){
+        const v=parseFloat(sv);
         cell[side].push({value:v,digits:String(v).replace('.',''),hasDot:true,suffix:'%',clean:true,fragment:false,sep:true,conf:r.data.confidence||0});
         $('raw').value+='色分離再読 '+name+' '+side+': '+(r.data.text||'').trim()+'\n';
+      }
+      /* 色分離の2回目：4倍・数字ホワイトリストなし。3倍＋ホワイトリスト
+         では環境によって分離文字が崩れて読めないことがある一方、
+         4倍の通常読みでは小数点で割れた形（"395. 48"）で読めるため、
+         sepValue でつなぎ直して候補に加える。 */
+      const sep4=drawRegion(img,rect,panel.w*4);
+      const sctx4=sep4.getContext('2d'); sctx4.drawImage(sep,0,0,sep4.width,sep4.height);
+      await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
+      const r4=await worker.recognize(sep4);
+      const sv4=sepValue(r4.data.text);
+      if(sv4){
+        const v=parseFloat(sv4);
+        cell[side].push({value:v,digits:String(v).replace('.',''),hasDot:true,suffix:'%',clean:true,fragment:false,sep:true,conf:r4.data.confidence||0});
+        $('raw').value+='色分離再読x4 '+name+' '+side+': '+(r4.data.text||'').trim()+'\n';
+      }
+      await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.%'});
+    }
+    /* ここまでの再読でも僅差（次点が勝者の60%以上）なら、別スケール
+       （4倍グレースケール）と別閾値（160）の二値化で追加再読し、
+       最終投票の根拠を増やす。1回だけの桁置換（14.23→18.23等）が
+       標準の読みの分裂に乗じて勝つことを防ぐため。明確な勝者には触れない。 */
+    {
+      let needExtra=false;
+      for(const side of ['e','m']){ const pv2=vote(cell[side]); if(pv2&&pv2.ratio>=0.6) needExtra=true; }
+      if(needExtra){
+        await worker.setParameters({tessedit_pageseg_mode:'7'});
+        const gray4=drawRegion(img,rect,panel.w*4);
+        const binS=binarizeCanvas(drawRegion(img,rect,panel.w),160);
+        const bin4=drawRegion(img,rect,panel.w*4);
+        const bctx4=bin4.getContext('2d'); bctx4.drawImage(binS,0,0,bin4.width,bin4.height);
+        for(const cnv of [gray4,bin4]){
+          const r=await worker.recognize(cnv);
+          $('raw').value+='追加再読 '+name+': '+(r.data.text||'').trim()+'\n';
+          for(const line of r.data.lines||[]){
+            if(!line.words) continue;
+            const {cands}=lineCandidates(line,cnv.width);
+            cell.e.push(...cands.e); cell.m.push(...cands.m);
+            const ltoks=[]; const lre=/(\d+(?:\.\d+)?)\s*(%|万)?/g; let lmm;
+            while((lmm=lre.exec(line.text||''))!==null){
+              const suf=lmm[2]||'';
+              if(suf==='%'||suf==='万'||lmm[1].includes('.')){
+                let v=parseFloat(lmm[1]);
+                const dc=lmm[1].includes('.')?lmm[1].split('.')[1].length:0;
+                if(dc>2)v=Math.floor(v*100)/100;
+                ltoks.push({value:v,digits:String(v).replace('.',''),hasDot:lmm[1].includes('.'),suffix:suf,clean:!!suf,fragment:false,conf:line.confidence||0});
+              }
+            }
+            if(ltoks.length>=2){ cell.e.push(ltoks[0]); cell.m.push(ltoks[1]); }
+          }
+        }
       }
     }
     await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
     for(const side of ['e','m']){
       const v=vote(cell[side]);
-      if(acceptVal(name,v)) results[name][side]=v.value;
-      else if(v) delete results[name][side];
+      if(acceptVal(name,v)&&!v.contested) results[name][side]=v.value;
+      else if(v) delete results[name][side]; /* 割れた読みは誤値防止のため空欄に戻す */
     }
   }
   /* 救済フェーズ（最後の保険・追加のみで、確定した値は絶対に上書きしない）:
@@ -756,7 +881,7 @@ async function scanOneImage(worker,img,fileName){
       for(const side of ['e','m']){
         if(results[name]&&results[name][side]!==undefined) continue;
         const v=vote(cell[side]);
-        if(acceptVal(name,v)){ if(!results[name]) results[name]={}; results[name][side]=v.value; $('raw').value+='救済で読み取りました: '+name+' '+side+' = '+v.value+'\n'; }
+        if(acceptVal(name,v)&&!v.contested){ if(!results[name]) results[name]={}; results[name][side]=v.value; $('raw').value+='救済で読み取りました: '+name+' '+side+' = '+v.value+'\n'; }
       }
     }
   }
