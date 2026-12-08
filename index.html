@@ -23,12 +23,16 @@
   --enemy:#b85e6c; --ally:#487ca8;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif}
+body{margin:0;background-color:var(--bg);background-image:radial-gradient(#f2e9d3 1.6px,transparent 1.8px);background-size:26px 26px;color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif}
 main{max-width:650px;margin:auto;padding:16px}
-header{text-align:center;padding:28px 0 18px}
-header .motif{font-size:46px;line-height:1.2}
-h1{font-size:28px;color:var(--accent-deep);margin:6px 0}
-h2{font-size:21px;color:var(--accent-deep)}
+header{position:relative;text-align:center;padding:24px 14px 20px;margin:4px 0 16px;background:linear-gradient(160deg,#e9f4e2 0%,#fdf8ec 55%,#fdeef3 100%);border:1px solid var(--line);border-radius:24px;box-shadow:0 4px 14px rgba(95,158,110,.16);overflow:hidden}
+header::before{content:"🍀";position:absolute;top:10px;left:14px;font-size:19px;opacity:.55;transform:rotate(-16deg)}
+header::after{content:"✨";position:absolute;top:12px;right:14px;font-size:17px;opacity:.65}
+header .garland{font-size:15px;letter-spacing:8px;opacity:.9;margin-bottom:8px}
+header .motif{display:inline-block;font-size:46px;line-height:1.25;padding:8px 26px;background:rgba(255,255,255,.65);border:1.5px dashed #b9d6b0;border-radius:999px;box-shadow:0 2px 6px rgba(95,158,110,.15)}
+h1{font-size:28px;color:var(--accent-deep);margin:10px 0 4px;letter-spacing:2px;text-shadow:0 2px 0 #fff,0 4px 8px rgba(62,125,78,.16)}
+header p{margin:2px 0 0;color:var(--purple);font-weight:bold}
+h2{font-size:21px;color:var(--accent-deep);border-bottom:2px dashed #cfe3c8;padding-bottom:8px}
 h3{color:var(--accent-deep)}
 p{line-height:1.8}
 .leaf{color:var(--accent)}
@@ -38,10 +42,14 @@ button{cursor:pointer;border:1px solid var(--line);border-radius:16px;padding:14
 button:active{transform:scale(.98)}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:bold;width:100%}
 button:disabled{opacity:.55}
-.tile{min-height:118px;width:100%;font-weight:bold;font-size:17px;border-radius:20px;box-shadow:0 2px 6px rgba(95,158,110,.15)}
+.tile{position:relative;min-height:118px;width:100%;font-weight:bold;font-size:17px;border-radius:20px;box-shadow:inset 0 2px 0 rgba(255,255,255,.8),inset 0 -3px 0 rgba(95,158,110,.10),0 4px 10px rgba(95,158,110,.20);transition:transform .15s ease,box-shadow .15s ease}
+.tile:hover{transform:translateY(-2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.8),inset 0 -3px 0 rgba(95,158,110,.10),0 8px 16px rgba(95,158,110,.26)}
+.tile:active{transform:scale(.97)}
+.tile::after{content:"🍀";position:absolute;top:8px;right:11px;font-size:13px;opacity:.5}
 .tile .emoji{display:block;font-size:32px;margin-bottom:8px}
 .tile small{display:block;font-size:12px;line-height:1.7;font-weight:normal;margin-top:4px}
-.tile-main{grid-column:span 2;background:var(--soft-green)}
+.tile-main{grid-column:span 2;background:linear-gradient(150deg,var(--soft-green) 0%,#f2f8ec 100%)}
+.tile-main .emoji{font-size:40px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:14px;box-shadow:0 2px 8px rgba(95,158,110,.08)}
 [hidden]{display:none!important}
 label{display:block;font-size:14px;font-weight:bold;margin-top:12px}
@@ -60,18 +68,39 @@ td input{padding:6px!important;font-size:15px!important}
 .advice .prio{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;font-size:11px;padding:2px 8px;margin-right:6px;vertical-align:2px}
 .strengths{background:var(--soft-green);border-radius:16px;padding:16px;margin-top:14px}
 .candidates{background:var(--soft-pink);border-radius:16px;padding:16px;margin-top:14px}
+.growth-up{color:#398052;font-weight:bold}
+.growth-down{color:#bd5069;font-weight:bold}
+.growth-same{color:#888}
+.recRow{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid #e6f0e3}
+.recRow .recDate{flex:1;font-weight:bold}
+.recRow button{min-height:40px;padding:8px 12px;font-size:14px}
+#growthCompare{background:var(--soft-yellow);border-radius:16px;padding:16px;margin-top:14px}
 #missingNotice{background:#fff0f2;border:2px solid #d9536a;border-radius:16px;padding:14px 16px;margin-top:14px}
 #missingNotice .mtitle{font-weight:bold;color:#b03a4e;margin:0 0 6px}
 #missingNotice p{margin:6px 0}
 td input.missing{border:2px solid #d9536a!important;background:#fff0f2!important}
 td.missing-name{color:#b03a4e;font-weight:bold}
 .blankWarn{background:#fff0f2;border:1px solid #d9536a;border-radius:16px;padding:12px 16px;margin-top:14px}
+.traitRow{display:flex;gap:8px;margin:8px 0;align-items:center}
+.traitRow input{flex:1;padding:10px;border:1px solid var(--line);border-radius:12px;font-size:16px;min-width:0}
+.traitRow button{min-height:44px;padding:8px 12px;font-size:14px;white-space:nowrap}
+#beastName{width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;font-size:16px;margin:6px 0 10px}
+#beastPreview{width:100%;border-radius:16px;margin-top:10px;border:1px solid var(--line)}
+.showCard{margin-top:16px;border:2px solid var(--line);border-radius:20px;overflow:hidden;background:linear-gradient(160deg,#fffdf4,#f2f8ec)}
+.showCardHead{background:linear-gradient(90deg,var(--soft-green),var(--soft-pink));padding:10px 14px;font-weight:bold;text-align:center;font-size:17px}
+.showBeastName{font-size:24px;font-weight:bold;text-align:center;padding:12px 8px 6px;color:var(--accent-deep)}
+.showImg{width:100%;display:block}
+.showTraits{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+.showTrait{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 2px 5px rgba(95,158,110,.10)}
+.showTraitName{display:block;font-weight:bold;font-size:16px}
+.showTraitFx{display:block;font-size:12px;color:#71667b;margin-top:4px;line-height:1.6}
 footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 </style>
 </head>
 <body>
 <main>
 <header>
+<div class="garland" aria-hidden="true">🍀 ✨ 🌸 ✨ 🍀</div>
 <div class="motif">🐢🍀</div>
 <h1>聖霊伝説 寺子屋</h1>
 <p>みんなで学んで強くなろう ♡</p>
@@ -89,6 +118,14 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 </button>
 <button class="tile" style="background:var(--soft-blue)" onclick="show('dictionary')">
 <span class="emoji">📚</span>ステータス辞典
+</button>
+<button class="tile" style="background:var(--soft-yellow)" onclick="show('growth')">
+<span class="emoji">🌱</span>成長記録
+<small>診断結果を残して前回と比べる</small>
+</button>
+<button class="tile" style="background:var(--soft-pink)" onclick="show('showcase')">
+<span class="emoji">🐉</span>霊獣ショーケース
+<small>霊獣の特性をまとめて見せる</small>
 </button>
 </nav>
 
@@ -171,6 +208,31 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <p>騎乗・衣装・神器など、ステータスに表示されない戦闘効果もあります。数値だけで勝敗を判断することはできません。</p>
 </section>
 
+<section id="growth" class="panel" hidden>
+<button onclick="show('home')">← トップに戻る</button>
+<h2>🌱 成長記録</h2>
+<p>診断した自分の数値を残しておくと、前回と見比べて「どれだけ強くなったか」が分かります。記録はこの端末のブラウザの中だけに保存されます（サーバーには送られません）。</p>
+<div id="growthBody"></div>
+</section>
+
+<section id="showcase" class="panel" hidden>
+<button onclick="show('home')">← トップに戻る</button>
+<h2>🐉 霊獣ショーケース</h2>
+<p>霊獣詳細画面のスクショを選ぶと、霊獣の名前と受動特性を読み取って、まとめて見られるカードを作ります。特性を1つずつタップして確認しなくて済むよ。</p>
+<input id="beastFile" type="file" accept="image/*">
+<button class="primary" onclick="scanBeast()">スクショを読み取る</button>
+<p id="beastStatus" aria-live="polite"></p>
+<img id="beastPreview" hidden alt="選んだスクショ">
+<h3>名前の確認・修正</h3>
+<p class="note">読み取りが間違っていたら、ここで直してからカードを作ってください。特性は行を増やしたり消したりできます。読み取りを使わず、手入力だけでカードを作ることもできます。</p>
+<label for="beastName">霊獣の名前</label>
+<input id="beastName" type="text" placeholder="例：烈風狂鮫">
+<div id="traitInputs"></div>
+<button type="button" onclick="addTraitRow('')">＋ 特性を追加</button>
+<button class="primary" onclick="buildShowcase()">ショーケースを作る</button>
+<div id="showcaseCard"></div>
+</section>
+
 <footer>
 🐢 wawawaroom ・ 寺子屋 🍀
 <br>非公式攻略サイト
@@ -184,7 +246,8 @@ const fmt=n=>Number(n.toFixed(2)).toLocaleString('ja-JP');
 const clamp=(n,max)=>Math.min(max,Math.max(0,n));
 
 function show(id){
-  ['home','calc','scan','dictionary'].forEach(k=>$(k).hidden=k!==id);
+  ['home','calc','scan','dictionary','growth','showcase'].forEach(k=>$(k).hidden=k!==id);
+  if(id==='growth') renderGrowth();
   window.scrollTo(0,0);
 }
 
@@ -1203,9 +1266,433 @@ function diagnose(){
   h+=strengths.length?strengths.map(t=>'<p>・'+t+'</p>').join(''):'<p>確認できた範囲では該当項目がありません。</p>';
   h+='</div>';
   h+='<p class="note">優位・劣位は項目ごとの数値比較です。発生率や実際のダメージ倍率、勝敗を示すものではありません。発生しない場合、対応する追加ダメージ効果は活かせません。守護は最大軽減効果の上限です。全般ダメ・防御貫通は参考差分です。騎乗・衣装・神器などの別枠効果は含みません。</p>';
+  h+='<div style="margin-top:16px"><button type="button" onclick="saveRecord()">🌱 この結果を記録する</button> <span id="saveMsg" class="note"></span></div>';
   out.innerHTML=h;
 }
+
+/* ================= 成長記録 =================
+   診断した「自分」の22項目を localStorage に日付付きで残し、
+   前回や任意の記録と見比べる。サーバーには送らない。 */
+const GROWTH_KEY='terakoya_growth_v1';
+const GROWTH_MAX=50; /* 保存は最新50件まで（古いものから消える） */
+function growthLoad(){
+  try{
+    const raw=localStorage.getItem(GROWTH_KEY);
+    const arr=raw?JSON.parse(raw):[];
+    return Array.isArray(arr)?arr.filter(r=>r&&typeof r.t==='number'&&Array.isArray(r.v)):[];
+  }catch(e){ return []; }
+}
+function growthStore(list){
+  try{ localStorage.setItem(GROWTH_KEY,JSON.stringify(list)); return true; }
+  catch(e){ return false; }
+}
+function saveRecord(){
+  const msg=$('saveMsg');
+  const vals=names.map((n,i)=>num('m'+i));
+  if(vals.every(v=>v===null)){
+    if(msg) msg.textContent='自分の数値が入っていないので記録できません。';
+    return;
+  }
+  const list=growthLoad();
+  list.unshift({t:Date.now(),v:vals});
+  if(!growthStore(list.slice(0,GROWTH_MAX))){
+    if(msg) msg.textContent='このブラウザでは記録を保存できませんでした。';
+    return;
+  }
+  if(msg) msg.innerHTML='記録しました！🌱 <button type="button" onclick="show(\'growth\')">成長記録を見る</button>';
+}
+function growthDate(t){
+  const d=new Date(t);
+  return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function growthCell(v,name){
+  if(v===null||v===undefined) return '―';
+  return fmt(v)+(WAN_ITEMS.has(name)?'万':'');
+}
+function renderGrowth(){
+  const body=$('growthBody');
+  if(!body) return;
+  const list=growthLoad();
+  let h='';
+  if(!list.length){
+    h+='<p>まだ記録がありません。📸 スクショ一括診断で診断して「🌱 この結果を記録する」を押すと、ここに残ります。</p>';
+    body.innerHTML=h;
+    return;
+  }
+  if(list.length===1){
+    h+='<p>記録は1件あります。次に記録すると、前回と比べられるよ🐢</p>';
+  }else{
+    h+='<div id="growthCompare"><h3>🔍 記録くらべ</h3>';
+    h+='<label for="cmpA">今回</label><select id="cmpA" onchange="renderCompare()">'+list.map((r,i)=>'<option value="'+i+'"'+(i===0?' selected':'')+'>'+growthDate(r.t)+'</option>').join('')+'</select>';
+    h+='<label for="cmpB">前回</label><select id="cmpB" onchange="renderCompare()">'+list.map((r,i)=>'<option value="'+i+'"'+(i===1?' selected':'')+'>'+growthDate(r.t)+'</option>').join('')+'</select>';
+    h+='<div id="compareTable"></div></div>';
+  }
+  h+='<h3>📖 記録一覧</h3>';
+  h+=list.map((r,i)=>'<div class="recRow"><span class="recDate">'+growthDate(r.t)+'</span><button type="button" onclick="deleteRecord('+i+')">削除</button></div>').join('');
+  h+='<div style="margin-top:14px"><button type="button" onclick="deleteAllRecords()">記録を全部消す</button></div>';
+  h+='<p class="note">記録は新しい順に最大'+GROWTH_MAX+'件まで残ります。</p>';
+  body.innerHTML=h;
+  if(list.length>=2) renderCompare();
+}
+function renderCompare(){
+  const list=growthLoad();
+  const aEl=$('cmpA'), bEl=$('cmpB'), out=$('compareTable');
+  if(!aEl||!bEl||!out) return;
+  const A=list[Number(aEl.value)], B=list[Number(bEl.value)];
+  if(!A||!B){ out.innerHTML=''; return; }
+  if(A===B){ out.innerHTML='<p class="note">同じ記録同士は比べられません。別の記録を選んでね。</p>'; return; }
+  let h='<table><tr><th>項目</th><th>前回</th><th>今回</th><th>差分</th></tr>';
+  names.forEach((n,i)=>{
+    const a=A.v[i], b=B.v[i];
+    let d='―', cls='growth-same';
+    if(a!==null&&a!==undefined&&b!==null&&b!==undefined){
+      const df=a-b;
+      if(Math.abs(df)<0.00001){ d='±0'; }
+      else if(df>0){ d='▲ +'+fmt(df)+(WAN_ITEMS.has(n)?'万':''); cls='growth-up'; }
+      else{ d='▼ -'+fmt(-df)+(WAN_ITEMS.has(n)?'万':''); cls='growth-down'; }
+    }
+    h+='<tr><td>'+n+'</td><td>'+growthCell(b,n)+'</td><td>'+growthCell(a,n)+'</td><td class="'+cls+'">'+d+'</td></tr>';
+  });
+  h+='</table>';
+  out.innerHTML=h;
+}
+function deleteRecord(i){
+  const list=growthLoad();
+  if(i<0||i>=list.length) return;
+  if(!confirm(growthDate(list[i].t)+' の記録を消しますか？')) return;
+  list.splice(i,1);
+  growthStore(list);
+  renderGrowth();
+}
+function deleteAllRecords(){
+  if(!confirm('成長記録を全部消しますか？')) return;
+  growthStore([]);
+  renderGrowth();
+}
 build();
+</script>
+<script>
+'use strict';
+/* ================= 霊獣ショーケース =================
+   霊獣詳細スクショから受動特性のタグ（色ピル＋白文字）を画素検出し、
+   反転グレースケールでOCRする。読みは安定しないことがあるため、
+   必ず「確認・修正」欄に下書きとして入れ、人が直してからカード化する。
+   特性の効果は TRAIT_DICT に追記していくと、カードに自動で出る。 */
+const TRAIT_DICT = {
+  // 赤特性（2026-12-08 ゆみさん提供、正本は traits.md）
+  '白虎の力': '全般ダメージボーナス3%上昇、回避2%上昇',
+  '捨身大霊法': '会心3%上昇、破撃2%上昇',
+  '神血の加護': '全般HP12%上昇、会心ダメージ4%上昇',
+  '玄武血裔': '全般防御24%上昇、回避無視2%上昇',
+  '荒神の力': '全般攻撃1.8%上昇、破撃抵抗2%上昇',
+  '仏門守護': '守御3%上昇、全般ダメージ軽減2%上昇',
+  '慈光の守護': '回避3%上昇、会心抵抗2%上昇',
+  '覇下蛮力': 'ブロック600上昇、会心ダメージ4%上昇',
+  '祖獣護道': '全般ダメージボーナス3%上昇、全般ダメージ軽減2%上昇',
+  '幽魔神撃': '防御貫通600上昇、回避無視2%上昇',
+  '会心の極意': '会心3%上昇、会心ダメージ4%上昇',
+  '風霊足並': '急速6%上昇、破撃抵抗2%上昇',
+  '青丘霊法': '破撃3%上昇、会心抵抗2%上昇',
+  // 黄色特性（2026-12-08 ゆみさん提供、正本は traits.md）
+  '覚醒だ': '核心スキルボーナス4%上昇',
+  '怪物殺し': '怪物ダメージ3%上昇',
+  '神魂護主': '核心スキルダメージ軽減4%上昇',
+  '騰蛇の牙': '会心ダメージ3%上昇',
+  '退治の達人': '怪物ダメージ軽減3%上昇',
+  '附神の力・主': '主動スキルボーナス4%上昇',
+  '合格執事隊': '式神ダメージボーナス3%上昇',
+  '附躯護主・主': '主動スキルダメージ軽減4%上昇',
+  '祖獣護体': '通常攻撃ダメージ軽減4%上昇',
+  '獣血沸騰': '通常攻撃ボーナス4%上昇',
+  '集中防御': '式神ダメージ軽減3%上昇',
+  'ゴムゴムの獣': '会心抵抗1.5%上昇',
+  '附神の力・受': '受動スキルボーナス4%上昇',
+  '附躯護主・受': '受動スキルダメージ軽減4%上昇',
+  '鉄壁防御': '全般ダメージ軽減1.5%上昇',
+  '全面防御': '破撃抵抗1.5%上昇',
+  '神魂打撃': '回避無視1.5%上昇',
+  // 紫特性（2026-12-08 ゆみさん提供、正本は traits.md）※上昇と低下がセット
+  '鈍爪裂撃': '全般攻撃0.9%上昇、全般ダメージ0.5%低下',
+  '鋭爪脆身': '回避無視1.5%上昇、全般防御4%低下',
+  '進退両難': '会心抵抗1.5%上昇、ブロック100低下',
+  '安定志向': '全般ダメージ軽減1.5%上昇、回避0.5%低下',
+  '心霊爪拙': '破撃抵抗1.5%上昇、全般攻撃力0.3%低下',
+  '重厚躯体': '全般防御12%上昇、急速1%低下',
+  '運動過多': '全般HP6%上昇、防御貫通100低下',
+  '疾風の靴': '急速1.5%上昇、回避無視0.5%低下',
+  '獣性高険': '全般ダメージボーナス1.5%上昇、破撃抵抗0.5%低下',
+  '甲殻護爪': 'ブロック300上昇、会心0.5%低下',
+  '刃に刃を': '会心1.5%上昇、会心抵抗0.5%低下',
+  '化血煉身': '守御1.5%上昇、全般HP2%低下',
+  '紙装甲': '防御貫通300上昇、守御0.5%低下',
+  '失敗恐怖症': '回避1.5%上昇、破撃0.5%低下',
+  '背後出撃': '破撃1.5%上昇、全般ダメージ軽減0.5%低下',
+  // 青特性（2026-12-08 ゆみさん提供、正本は traits.md）
+  '天生利爪': '全般攻撃0.3%上昇',
+  '厚重甲殻': '全般防御4%上昇',
+  '慎重': '破撃抵抗0.5%上昇',
+  '靭性皮膚': '会心抵抗0.5%上昇',
+  '直球': '回避無視0.5%上昇',
+  '基礎牢固': '守御0.5%上昇',
+  '強靭': '全般HP2%上昇',
+  '厚顔': '全般ダメージ軽減0.5%上昇',
+  // グレー/白特性（2026-12-08 ゆみさん提供、正本は traits.md）※低下のみ
+  '根基不穏': '守御1.5%低下',
+  '平和の爪': '防御貫通300低下',
+  '左支右絀': 'ブロック300低下',
+  '不器用': '回避1.5%低下',
+  '心不霊': '破撃1.5%低下',
+  '神魂虚弱': '全般ダメージ1.5%低下',
+  '脆皮': '全般防御12%低下',
+  '力弱': '全般攻撃0.9%低下',
+  '笨鳥不飛': '急速3%低下',
+  'HP不足': '全般HP6%低下',
+  '円滑': '会心1.5%低下',
+};
+let showcaseImgURL='';
+
+function escHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function levDist(a,b){
+  const m=a.length,n=b.length;
+  if(!m) return n; if(!n) return m;
+  let prev=Array.from({length:n+1},(_,j)=>j), cur=new Array(n+1);
+  for(let i=1;i<=m;i++){
+    cur[0]=i;
+    for(let j=1;j<=n;j++){
+      cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    }
+    [prev,cur]=[cur,prev];
+  }
+  return prev[n];
+}
+/* 辞典にキーがあれば、1文字違いまで辞典の表記に寄せる */
+function snapTrait(name){
+  const keys=Object.keys(TRAIT_DICT);
+  if(!keys.length || TRAIT_DICT[name]!==undefined) return name;
+  let best=null, bd=2;
+  for(const k of keys){ const d=levDist(name,k); if(d<bd){ bd=d; best=k; } }
+  return (best && bd<=1) ? best : name;
+}
+function cleanOcrText(t){
+  return (t||'').replace(/[\s　]/g,'').replace(/[^ぁ-んァ-ヶ一-龥Ａ-Ｚａ-ｚ０-９]/g,'');
+}
+
+/* 色ピル（タグ）の並びを画素走査で検出する。戻り値は元画像座標の boxes と先頭行の y */
+function detectTraitBoxes(img){
+  const W=1000, H=Math.max(1,Math.round(img.height*(W/img.width)));
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const ctx=c.getContext('2d'); ctx.drawImage(img,0,0,W,H);
+  let px; try{ px=ctx.getImageData(0,0,W,H).data; }catch(e){ return null; }
+  const isPill=(x,y)=>{
+    const i=(y*W+x)*4;
+    const mx=Math.max(px[i],px[i+1],px[i+2]), mn=Math.min(px[i],px[i+1],px[i+2]);
+    return (mx-mn)>45 && mx>90 && mx<250;
+  };
+  const yStart=Math.floor(H*0.44), yEnd=Math.floor(H*0.70);
+  const rowSegs=[]; let cur=null;
+  for(let y=yStart;y<yEnd;y++){
+    let n=0; for(let x=0;x<W;x++) if(isPill(x,y)) n++;
+    if(n/W>0.15){ if(!cur) cur={s:y,e:y}; else cur.e=y; }
+    else { if(cur) rowSegs.push(cur); cur=null; }
+  }
+  if(cur) rowSegs.push(cur);
+  const minRowH=Math.max(6,Math.round(H*0.008));
+  const rows=rowSegs.filter(s=>(s.e-s.s+1)>=minRowH);
+  if(!rows.length) return null;
+  const allBoxes=[], rowList=[];
+  for(const r of rows){
+    const h=r.e-r.s+1, colSegs=[];
+    let cc=null;
+    for(let x=0;x<W;x++){
+      let n=0; for(let y=r.s;y<=r.e;y++) if(isPill(x,y)) n++;
+      if(n/h>0.5){ if(!cc) cc={s:x,e:x}; else cc.e=x; }
+      else { if(cc) colSegs.push(cc); cc=null; }
+    }
+    if(cc) colSegs.push(cc);
+    const merged=[];
+    for(const sgm of colSegs){
+      const last=merged[merged.length-1];
+      if(last && sgm.s-last.e<=Math.round(W*0.012)) last.e=sgm.e;
+      else merged.push({s:sgm.s,e:sgm.e});
+    }
+    const boxes=merged.filter(s=>(s.e-s.s+1)>W*0.10).map(s=>({x0:s.s,x1:s.e}));
+    if(boxes.length){
+      rowList.push({y0:r.s,y1:r.e,boxes});
+      boxes.forEach(b=>allBoxes.push({x0:b.x0,x1:b.x1,y0:r.s,y1:r.e}));
+    }
+  }
+  if(!allBoxes.length) return null;
+  /* アート部分などにできた孤立した紛れ行を落とす（特性行は等間隔に並ぶ） */
+  if(rowList.length>1){
+    const kept=rowList.filter(r=>{
+      const h=r.y1-r.y0+1;
+      return rowList.some(o=> o!==r && Math.abs(o.y0-r.y0) < h*2.2);
+    });
+    if(kept.length && kept.length<rowList.length){
+      rowList.splice(0,rowList.length,...kept);
+      allBoxes.length=0;
+      rowList.forEach(r=>r.boxes.forEach(b=>allBoxes.push({x0:b.x0,x1:b.x1,y0:r.y0,y1:r.y1})));
+    }
+  }
+  const maxW=Math.max(...allBoxes.map(b=>b.x1-b.x0+1));
+  const median=arr=>{ const s=[...arr].sort((p,q)=>p-q); return s[Math.floor(s.length/2)]; };
+  const cols=[];
+  for(const b of allBoxes){
+    const cx=(b.x0+b.x1)/2;
+    let col=cols.find(cl=>Math.abs(cl.cx-cx)<W*0.05);
+    if(!col){ col={cx,lefts:[]}; cols.push(col); }
+    col.lefts.push(b.x0);
+    col.cx=(col.cx*(col.lefts.length-1)+cx)/col.lefts.length;
+  }
+  const colX0=cols.map(cl=>median(cl.lefts)).sort((p,q)=>p-q);
+  const out=[];
+  for(const ri of rowList){
+    for(const x0 of colX0) out.push({x:x0, y:ri.y0, w:maxW, h:ri.y1-ri.y0+1});
+  }
+  out.sort((p,q)=> p.y-q.y || p.x-q.x);
+  const s=img.width/W;
+  return { boxes: out.map(b=>({x:b.x*s, y:b.y*s, w:b.w*s, h:b.h*s})), pillTop: (out.length?out[0].y:rows[0].s)*s };
+}
+
+/* タグ1個分を反転グレースケール化したOCR用キャンバスにする。
+   元の大きさで反転してから拡大する（先に拡大すると文字が読めなくなる場合がある） */
+function traitOcrCanvas(img, box){
+  const scale=3, pad=30;
+  const inner=document.createElement('canvas');
+  inner.width=Math.max(1,Math.round(box.w));
+  inner.height=Math.max(1,Math.round(box.h));
+  const ictx=inner.getContext('2d');
+  ictx.drawImage(img, box.x, box.y, box.w, box.h, 0, 0, inner.width, inner.height);
+  const id=ictx.getImageData(0,0,inner.width,inner.height), d=id.data;
+  for(let i=0;i<d.length;i+=4){
+    const v=255-(d[i]+d[i+1]+d[i+2])/3;
+    d[i]=d[i+1]=d[i+2]=v;
+  }
+  ictx.putImageData(id,0,0);
+  const c=document.createElement('canvas');
+  c.width=inner.width*scale+pad*2; c.height=inner.height*scale+pad*2;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='white'; ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(inner,pad,pad,inner.width*scale,inner.height*scale);
+  return c;
+}
+
+/* 霊獣名（タグ先頭行の少し上にある名前バー）を二値化したOCR用キャンバスにする */
+function nameOcrCanvas(img, pillTop){
+  const W=img.width, H=img.height;
+  const rect={x:W*0.40, y:Math.max(0,pillTop-H*0.075), w:W*0.24, h:H*0.030};
+  const scale=5, pad=40;
+  const inner=document.createElement('canvas');
+  inner.width=Math.max(1,Math.round(rect.w*scale));
+  inner.height=Math.max(1,Math.round(rect.h*scale));
+  const ictx=inner.getContext('2d');
+  ictx.fillStyle='white'; ictx.fillRect(0,0,inner.width,inner.height);
+  ictx.drawImage(img, rect.x, rect.y, rect.w, rect.h, 0, 0, inner.width, inner.height);
+  const id=ictx.getImageData(0,0,inner.width,inner.height), d=id.data;
+  for(let i=0;i<d.length;i+=4){
+    const lum=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+    const v=lum<175?0:255;
+    d[i]=d[i+1]=d[i+2]=v;
+  }
+  ictx.putImageData(id,0,0);
+  const c=document.createElement('canvas');
+  c.width=inner.width+pad*2; c.height=inner.height+pad*2;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='white'; ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(inner,pad,pad);
+  return c;
+}
+
+function addTraitRow(value){
+  const wrap=$('traitInputs');
+  const row=document.createElement('div');
+  row.className='traitRow';
+  const input=document.createElement('input');
+  input.type='text'; input.className='traitNameInput'; input.value=value||'';
+  input.placeholder='特性の名前';
+  const del=document.createElement('button');
+  del.type='button'; del.textContent='消す';
+  del.onclick=()=>row.remove();
+  row.appendChild(input); row.appendChild(del);
+  wrap.appendChild(row);
+}
+function setTraitRows(list){
+  $('traitInputs').innerHTML='';
+  (list.length?list:['','','','','','']).forEach(v=>addTraitRow(v));
+}
+
+async function scanBeast(){
+  const f=$('beastFile').files[0];
+  const st=$('beastStatus');
+  if(!f){ st.textContent='スクショを選んでください。'; return; }
+  if(!window.Tesseract){ st.textContent='文字認識機能を読み込めません。通信を確認するか、下の欄に手入力してください。'; return; }
+  try{
+    showcaseImgURL=await new Promise((resolve,reject)=>{
+      const r=new FileReader();
+      r.onload=()=>resolve(r.result);
+      r.onerror=reject;
+      r.readAsDataURL(f);
+    });
+    const pv=$('beastPreview');
+    pv.src=showcaseImgURL; pv.hidden=false;
+  }catch(e){ /* プレビュー失敗は読み取り自体には影響しない */ }
+  let img;
+  try{ img=await loadImage(f); }
+  catch(e){ st.textContent='画像を開けませんでした。'; return; }
+  st.textContent='読み取り中…';
+  const det=detectTraitBoxes(img);
+  if(!det){
+    st.textContent='特性の場所を見つけられませんでした。お手数ですが、下の欄に名前と特性を手入力してカードを作ってください。';
+    setTraitRows([]);
+    return;
+  }
+  try{
+    const worker=await getWorker(p=>{ st.textContent='読み取りの準備中… '+p+'%'; });
+    await worker.setParameters({tessedit_pageseg_mode:'7', tessedit_char_whitelist:''});
+    st.textContent='名前を読み取り中…';
+    const nr=await worker.recognize(nameOcrCanvas(img, det.pillTop));
+    const beastName=cleanOcrText(nr.data.text);
+    if(beastName) $('beastName').value=beastName;
+    const traits=[];
+    for(let i=0;i<det.boxes.length;i++){
+      st.textContent='特性を読み取り中… '+(i+1)+'/'+det.boxes.length;
+      const r=await worker.recognize(traitOcrCanvas(img, det.boxes[i]));
+      const t=snapTrait(cleanOcrText(r.data.text));
+      if(t) traits.push(t);
+    }
+    setTraitRows(traits);
+    st.textContent='読み取りました（特性'+traits.length+'件）。名前や特性が間違っていたら、上の欄で直してから「ショーケースを作る」を押してください。';
+  }catch(e){
+    st.textContent='読み取りでエラーが起きました。下の欄に手入力してカードを作ってください。';
+    setTraitRows([]);
+  }
+}
+
+function buildShowcase(){
+  const name=$('beastName').value.trim();
+  const traits=[...document.querySelectorAll('.traitNameInput')]
+    .map(i=>i.value.trim()).filter(v=>v);
+  const out=$('showcaseCard');
+  if(!traits.length){
+    out.innerHTML='<p class="note">特性が1つも入っていません。特性の名前を入れてからカードを作ってください。</p>';
+    return;
+  }
+  let h='<div class="showCard">';
+  h+='<div class="showCardHead">🐢🍀 霊獣ショーケース</div>';
+  h+='<div class="showBeastName">✨ '+escHtml(name||'（名前なし）')+'</div>';
+  if(showcaseImgURL) h+='<img class="showImg" src="'+showcaseImgURL+'" alt="霊獣のスクショ">';
+  h+='<div class="showTraits">';
+  for(const t of traits){
+    const fx=TRAIT_DICT[snapTrait(t)];
+    h+='<div class="showTrait"><span class="showTraitName">'+escHtml(t)+'</span>'
+      +'<span class="showTraitFx">'+(fx?escHtml(fx):'効果メモはまだありません')+'</span></div>';
+  }
+  h+='</div></div>';
+  out.innerHTML=h;
+}
+setTraitRows([]);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 </body>
