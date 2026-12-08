@@ -645,7 +645,23 @@ function vote(cands){
       }
     }
   }
-  return {value,conflict:arr.length>1&&arr[1].score>=top.score*0.30,fixed,dotted:!!dotted,ratio:arr.length>1?arr[1].score/top.score:0,digits:top.digits,contested,support:top.items.length};
+  /* 支持数（support）は候補の件数ではなく「勝者を出した異なるパス数」。
+     1つのパスは同じ読みから単語トークン＋行テキストの2候補を出すため、
+     件数で数えると二重カウントになり、低支持の再読トリガーが環境で
+     ぶれた（Chromiumでは350.91が「支持4件」になり再読されなかった）。
+     src の無いプール（再読/救済の内部）では従来どおり件数を使う。 */
+  const srcs=new Set(top.items.map(i=>i.src));
+  const support=srcs.has(undefined)?top.items.length:srcs.size;
+  /* prefixOnlyChallenge: 35%以上の対抗候補がすべて勝者の桁落ち
+     （数字列の前方一致）である場合（113.8 対 113.89）。その対抗は
+     勝者自身の末尾落ちであり、別の数値の証拠ではない（色分離再読は
+     末尾の9を落として「113.80」と読みがち）。再読ループで、クリーン
+     だった panel 値をその桁落ち読みとの拮抗で空欄化しないために使う。 */
+  let prefixOnlyChallenge=false;
+  if(contested&&arr.length>1){
+    prefixOnlyChallenge=arr.slice(1).every(l=>l.score<top.score*0.35||(l.digits.length<top.digits.length&&top.digits.startsWith(l.digits)));
+  }
+  return {value,conflict:arr.length>1&&arr[1].score>=top.score*0.30,fixed,dotted:!!dotted,ratio:arr.length>1?arr[1].score/top.score:0,digits:top.digits,contested,support,dec:decOf(top),prefixOnlyChallenge};
 }
 /* 妥当性ガード：冷却短縮は小さい％値（実測では最大でも25程度）なので、
    小数点のない3桁の読み（18.1→181）は小数点落ちとみなして採用しない。
@@ -679,14 +695,14 @@ async function scanOneImage(worker,img,fileName){
       /* 3番目（alt）パスは固定矩形クロップで端の桁が切れることがある
          （111.4→11.4）ため、その候補は信頼度を下げて投票させる。
          bboxはカラー/二値化パス（同じ切り出し形状）から取る。 */
-      const push=(arr,cs)=>{ for(const c of cs) arr.push(pi<2?c:{...c,conf:(c.conf||0)*0.7}); };
+      const push=(arr,cs)=>{ for(const c of cs) arr.push(pi<2?{...c,src:'p'+pi}:{...c,conf:(c.conf||0)*0.7,src:'p'+pi}); };
       push(merged[name].e,r.cands.e);
       push(merged[name].m,r.cands.m);
       if(pi<2&&!merged[name].bbox) merged[name].bbox=r.bbox;
     }
   });
   const results={};
-  const missingSide={}; const conflictSet=new Set();
+  const missingSide={}; const conflictSet=new Set(); const auditSet=new Set(); const panelSuspect={}; const panelZero={};
   /* 読みが割れた（contested）セルの勝者を記録しておく。救済フェーズは
      この勝者を「別の切り出しでも同じ値が読めた場合にだけ」確定してよく、
      負けた側の値で上書き（覆す）ことは絶対にしない。 */
@@ -710,6 +726,39 @@ async function scanOneImage(worker,img,fileName){
     if(pv.e&&pv.m&&!missingSide[name]&&Math.abs(pv.e.digits.length-pv.m.digits.length)>=2){
       conflictSet.add(name);
       $('raw').value+='左右の桁数に差があるため再読します: '+name+' (相手='+pv.e.value+' 味方='+pv.m.value+')\n';
+    }
+    /* 0桁監査（v11）: 9→0 の字形置換は panel 全パスで一致してしまう
+       ことがある（実機で 359.91→350.91 が2回発生）。置換・桁落ちした
+       9 は痕跡を残す：
+         - 整数部（2桁以上）の末尾が 0（350.91、20.15）
+         - 生の小数部が 0 で終わる（「324.20」: パース後は 324.2 でも
+           単語候補の decPart に「20」が残る）
+         - 小数1桁なのに同じ行の反対側は小数2桁（324.2 対 284.28 の
+           末尾桁落ち）
+       疑わしさのフラグは全行について記録し（再読ループの色分離不一致
+       ルールが参照する）、監査対象の行は競合行の後ろの優先度で再読に
+       回す。監査自体は値を書き換えず、統合後の再投票が割れれば従来
+       方針どおり空欄になる。 */
+    if(pv.e&&pv.m){
+      const zSuspect=v=>{
+        if(!v) return false;
+        const intStr=String(Math.floor(Math.abs(v.value)));
+        if(intStr.length>=2&&intStr.endsWith('0')) return true;
+        if(v.dec&&v.dec.length===2&&v.dec.endsWith('0')) return true;
+        return false;
+      };
+      const decAsym=(a,b)=>!!(a&&b&&a.dec&&b.dec&&a.dec.length===1&&b.dec.length===2);
+      const suspE=zSuspect(pv.e)||decAsym(pv.e,pv.m), suspM=zSuspect(pv.m)||decAsym(pv.m,pv.e);
+      panelSuspect[name]={e:suspE,m:suspM};
+      /* 強い疑い＝zSuspect の痕跡のみ（9 が 0 に化けた可能性）。
+         小数桁数の非対称だけでは弱すぎる（44.6 や 368.1 のような
+         正規の小数1桁が小数2桁の隣にあるのは普通）ため、色分離
+         不一致ルールでは強い疑いを要求する。 */
+      panelZero[name]={e:zSuspect(pv.e),m:zSuspect(pv.m)};
+      if(!missingSide[name]&&!conflictSet.has(name)&&(suspE||suspM)){
+        auditSet.add(name);
+        $('raw').value+='0の桁が疑わしいため再読します: '+name+' (相手='+pv.e.value+' 味方='+pv.m.value+')\n';
+      }
     }
   }
   /* 行位置の推定：項目は固定順でほぼ等間隔に並ぶので、どのパスでも割り当て
@@ -745,7 +794,8 @@ async function scanOneImage(worker,img,fileName){
   const retryList=[
     ...Object.keys(missingSide).sort(byIdx),
     ...[...conflictSet].filter(n=>!missingSide[n]).sort(byIdx),
-    ...Object.keys(merged).filter(n=>WAN_ITEMS.has(n)&&!missingSide[n]&&!conflictSet.has(n)).sort(byIdx)
+    ...[...auditSet].filter(n=>!missingSide[n]&&!conflictSet.has(n)).sort(byIdx),
+    ...Object.keys(merged).filter(n=>WAN_ITEMS.has(n)&&!missingSide[n]&&!conflictSet.has(n)&&!auditSet.has(n)).sort(byIdx)
   ].slice(0,16);
   /* 候補が割れた行・欠けた行だけ行単位で再読（カラー/二値化 + 赤=相手・青=味方の色分離） */
   for(const name of retryList){
@@ -852,8 +902,50 @@ async function scanOneImage(worker,img,fileName){
     await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
     for(const side of ['e','m']){
       const v=vote(cell[side]);
-      if(v&&v.contested) (contestedBlank[name] ||= new Map()).set(side,v.value);
-      if(acceptVal(name,v)&&!v.contested) results[name][side]=v.value;
+      /* 桁落ちのみ対抗の免除: 統合後の勝者がクリーンだった panel 値と
+         同じで、強い対抗がすべてその桁落ち読み（113.8 対 113.89）なら、
+         panel 値を維持する。panel 値を「延長」する対抗（324.29 対
+         panel 324.2）は前方一致ではないので免除されず、従来どおり
+         空欄化／覆しの対象になる。 */
+      const exempt=v&&v.contested&&v.prefixOnlyChallenge&&results[name]&&results[name][side]===v.value;
+      /* 色分離不一致ルール（v11）: 統合後の勝者が panel 値のままでも、
+         色分離再読（数字の色だけを分離した独立した読み）が同じ桁数の
+         別の値で一致している場合は、置換型の字形混同が濃厚
+         （Chromium の回避・相手: 拡大再読は全て panel と同じ 350.91 を
+         繰り返し、色分離だけが 359.91 を読んで票の多さで負けた）。
+         ただし色分離側も置換を共有しうる（188.58→188.68）ため、panel
+         値自体に 0 桁の強い疑わしさ（panelZero）があり、かつ不一致が
+         0↔9 置換だけで構成される場合に限る。
+         どちらも採用せず空欄にし、救済が色分離の値を独立に確認した
+         場合のみ確定する。桁数の違う不一致（桁落ち・延長）は対象外。 */
+      let sepContest=false, sepVal=null;
+      if(v&&!v.contested&&!exempt&&results[name]&&results[name][side]===v.value&&panelZero[name]&&panelZero[name][side]){
+        const seps=cell[side].filter(c=>c.sep);
+        if(seps.length>=2&&seps.every(c=>c.value===seps[0].value)&&seps[0].value!==v.value){
+          const dS=String(seps[0].value).replace('.',''), dV=String(v.value).replace('.','');
+          /* 不一致が 0↔9 の置換だけで構成される場合に限る
+             （350.91 対 359.91）。色分離側も他の置換を共有しうる
+             （44.6→44.8、188.58→188.68）ため、それらで健全な
+             panel 値を空欄化しない。 */
+          let only09=dS.length===dV.length, anyDiff=false;
+          if(only09){
+            for(let i=0;i<dS.length;i++){
+              if(dS[i]===dV[i]) continue;
+              if((dS[i]==='0'&&dV[i]==='9')||(dS[i]==='9'&&dV[i]==='0')){ anyDiff=true; continue; }
+              only09=false; break;
+            }
+          }
+          if(only09&&anyDiff){ sepContest=true; sepVal=seps[0].value; }
+        }
+      }
+      if(sepContest){
+        (contestedBlank[name] ||= new Map()).set(side,sepVal);
+        delete results[name][side];
+        $('raw').value+='色分離再読が '+sepVal+' で一致し panel 値 '+v.value+' と食い違うため空欄にします: '+name+' '+side+'\n';
+        continue;
+      }
+      if(v&&v.contested&&!exempt) (contestedBlank[name] ||= new Map()).set(side,v.value);
+      if(acceptVal(name,v)&&(!v.contested||exempt)) results[name][side]=v.value;
       else if(v) delete results[name][side]; /* 割れた読みは誤値防止のため空欄に戻す */
     }
   }
