@@ -424,9 +424,11 @@ function colorFilterCanvas(src,mode){
   ctx.putImageData(im,0,0); return c;
 }
 /* ---- OCR結果の解釈 ---- */
+const FOLD={'ガ':'カ','ギ':'キ','グ':'ク','ゲ':'ケ','ゴ':'コ','ザ':'サ','ジ':'シ','ズ':'ス','ゼ':'セ','ゾ':'ソ','ダ':'タ','ヂ':'チ','ヅ':'ツ','デ':'テ','ド':'ト','バ':'ハ','ビ':'ヒ','ブ':'フ','ベ':'ヘ','ボ':'ホ','パ':'ハ','ピ':'ヒ','プ':'フ','ペ':'ヘ','ポ':'ホ'};
 function normName(s){
-  return (s||'').replace(/[\s　]/g,'').replace(/守御/g,'守護').replace(/[^ぁ-んァ-ヶ一-龥]/g,'');
+  return (s||'').replace(/[\s　]/g,'').replace(/守御/g,'守護').replace(/[^ぁ-んァ-ヶ一-龥]/g,'').replace(/[ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ]/g,c=>FOLD[c]);
 }
+const FNAMES=names.map(n=>normName(n));
 function lcs(a,b){
   const dp=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
@@ -436,7 +438,12 @@ function lcs(a,b){
 function bestName(text){
   const t=normName(text); if(!t) return null;
   let bi=-1,bs=0;
-  names.forEach((n,i)=>{ const s=t.includes(n)?1:lcs(t,n)/n.length; if(s>bs){bs=s;bi=i;} });
+  FNAMES.forEach((n,i)=>{
+    let s;
+    if(t.includes(n)) s=1+n.length*0.01; /* 完全一致は長い項目名を優先（会心抵抗 > 会心） */
+    else{ let p=0; while(p<Math.min(t.length,n.length)&&t[p]===n[p])p++; s=Math.max(lcs(t,n)/n.length, 0.9*p/Math.min(t.length,n.length)); }
+    if(s>bs){bs=s;bi=i;}
+  });
   return bs>=0.5?{index:bi,score:bs}:null;
 }
 function tokenFromWord(text){
@@ -497,20 +504,41 @@ function parsePass(data,W){
     if(toks.length>=2){ cands.e.push(toks[0]); cands.m.push(toks[1]); }
     const bn=bestName(nameText);
     if(!bn&&!cands.e.length&&!cands.m.length) continue;
-    rows.push({y:(line.bbox.y0+line.bbox.y1)/2,bbox:line.bbox,nameGuess:bn,cands,text:line.text.trim()});
+    rows.push({y:(line.bbox.y0+line.bbox.y1)/2,bbox:line.bbox,nameGuess:bn,nameText,cands,text:line.text.trim()});
   }
   rows.sort((a,b)=>a.y-b.y);
-  /* 項目は決まった順序で連続して並ぶので、認識できた項目名から開始位置を推定する */
-  const offVotes={};
-  rows.forEach((r,order)=>{ if(r.nameGuess){ const o=r.nameGuess.index-order; offVotes[o]=(offVotes[o]||0)+r.nameGuess.score; } });
-  let offset=0,bv=-1;
-  for(const [o,v] of Object.entries(offVotes)) if(v>bv){ bv=v; offset=parseInt(o); }
-  const out={};
-  rows.forEach((r,order)=>{
-    const ni=order+offset;
-    if(ni<0||ni>=names.length) return;
-    r.assigned=names[ni]; out[names[ni]]=r;
+  /* 割り当ては各行の項目名ラベルとの照合だけを根拠にする。
+     旧方式（行の順序＋全体オフセットの投票）は、先頭行が漏れたり
+     複合ラベルが親項目に吸着したり（会心抵抗→会心）すると全行が
+     1行ズレてしまった（iPhone実機で発生）。ラベルが読めなかった行は
+     別の項目へ詰めず、未割り当てのままにして、その項目は空欄＋
+     再読/救済フェーズに回す。 */
+  const byIdx=new Map();
+  for(const r of rows){
+    if(!r.nameGuess) continue;
+    const prev=byIdx.get(r.nameGuess.index);
+    if(!prev||r.nameGuess.score>prev.nameGuess.score) byIdx.set(r.nameGuess.index,r);
+  }
+  /* 部分一致の曖昧性ガード：一致した項目名が長い項目名の一部で
+     （ブロック ⊂ 破霊ブロック 等）、ラベル文字列に余分な文字が
+     残っている場合（「破填ブロック」等）は、長い項目の読み崩れと
+     みなして割り当てない。 */
+  for(const [idx,r] of [...byIdx.entries()]){
+    const name=names[idx];
+    if(r.nameGuess.score>1&&names.some(m=>m!==name&&m.includes(name))&&normName(r.nameText)!==FNAMES[idx]) byIdx.delete(idx);
+  }
+  /* ラベル番号の最長増加部分列だけを残す（順序と矛盾する読みは
+     採用しない。1つの誤読が後続全行を道連れにしないため）。 */
+  const kept=[...byIdx.values()].sort((a,b)=>a.y-b.y);
+  const dp=kept.map(r=>({len:1,score:r.nameGuess.score,prev:-1}));
+  let bestEnd=-1,bestLen=0,bestScore=-1;
+  kept.forEach((r,i)=>{
+    kept.forEach((q,j)=>{ if(j<i&&q.nameGuess.index<r.nameGuess.index){ const cl=dp[j].len+1,cs=dp[j].score+r.nameGuess.score; if(cl>dp[i].len||(cl===dp[i].len&&cs>dp[i].score)) dp[i]={len:cl,score:cs,prev:j}; } });
+    if(dp[i].len>bestLen||(dp[i].len===bestLen&&dp[i].score>bestScore)){ bestLen=dp[i].len; bestScore=dp[i].score; bestEnd=i; }
   });
+  const inLis=new Set(); for(let i=bestEnd;i!==-1;i=dp[i].prev) inLis.add(kept[i]);
+  const out={};
+  for(const r of kept){ if(!inLis.has(r)) continue; const ni=r.nameGuess.index; r.assigned=names[ni]; out[names[ni]]=r; }
   return out;
 }
 function vote(cands){
@@ -527,7 +555,19 @@ function vote(cands){
   let value=dotted?dotted.value:top.items[0].value;
   let fixed=false;
   if(!dotted&&value>=1000){ value=value/100; fixed=true; } /* 小数点が落ちた読みの補正: 4896→48.96 */
-  return {value,conflict:arr.length>1&&arr[1].score>=top.score*0.30,fixed};
+  return {value,conflict:arr.length>1&&arr[1].score>=top.score*0.30,fixed,dotted:!!dotted};
+}
+/* 妥当性ガード：冷却短縮は小さい％値（実測では最大でも25程度）なので、
+   小数点のない3桁の読み（18.1→181）は小数点落ちとみなして採用しない。
+   万単位の項目で小数点補正の結果が100以上になる読み（12065→120.65等）も
+   桁と「万」を落とした誤読なので採用しない。いずれも空欄にして
+   再読/救済に回し、それでも読めなければ手入力してもらう
+   （誤った数値を出すより空欄の方がよい）。 */
+function acceptVal(name,v){
+  if(!v) return false;
+  if(name==='冷却短縮'&&!v.dotted&&v.value>=100) return false;
+  if(WAN_ITEMS.has(name)&&v.fixed&&v.value>=100) return false;
+  return true;
 }
 async function scanOneImage(worker,img,fileName){
   const panel=detectPanel(img)||{x:Math.round(img.width*0.10),y:Math.round(img.height*0.25),w:Math.round(img.width*0.80),h:Math.round(img.height*0.40)};
@@ -546,9 +586,13 @@ async function scanOneImage(worker,img,fileName){
   rowsList.forEach((rows,pi)=>{
     for(const [name,r] of Object.entries(rows)){
       (merged[name] ||= {e:[],m:[],bbox:null});
-      merged[name].e.push(...r.cands.e);
-      merged[name].m.push(...r.cands.m);
-      if(pi===0) merged[name].bbox=r.bbox;
+      /* 3番目（alt）パスは固定矩形クロップで端の桁が切れることがある
+         （111.4→11.4）ため、その候補は信頼度を下げて投票させる。
+         bboxはカラー/二値化パス（同じ切り出し形状）から取る。 */
+      const push=(arr,cs)=>{ for(const c of cs) arr.push(pi<2?c:{...c,conf:(c.conf||0)*0.7}); };
+      push(merged[name].e,r.cands.e);
+      push(merged[name].m,r.cands.m);
+      if(pi<2&&!merged[name].bbox) merged[name].bbox=r.bbox;
     }
   });
   const results={};
@@ -557,7 +601,7 @@ async function scanOneImage(worker,img,fileName){
     results[name]={};
     for(const side of ['e','m']){
       const v=vote(cell[side]);
-      if(!v){ (missingSide[name] ||= []).push(side); continue; }
+      if(!acceptVal(name,v)){ (missingSide[name] ||= []).push(side); if(v) $('raw').value+='不自然な読みを採用しませんでした: '+name+' '+side+' = '+v.value+'\n'; continue; }
       results[name][side]=v.value;
       if(v.conflict||v.fixed) conflictSet.add(name);
     }
@@ -573,8 +617,9 @@ async function scanOneImage(worker,img,fileName){
       const pitches=[];
       for(let i=1;i<pts.length;i++){ const d=pts[i].idx-pts[i-1].idx; if(d>0) pitches.push((pts[i].cy-pts[i-1].cy)/d); }
       const pitch=med(pitches), medH=med(pts.map(p=>p.hh)), ref=pts[0];
-      geom={first:pts[0].idx,last:pts[pts.length-1].idx,pitch,medH,refIdx:ref.idx,refCy:ref.cy};
-      for(let idx=pts[0].idx;idx<=pts[pts.length-1].idx;idx++){
+      const allIdx=Object.keys(merged).map(n=>names.indexOf(n)).filter(i=>i>=0);
+      geom={first:Math.min(...allIdx),last:Math.max(...allIdx),pitch,medH,refIdx:ref.idx,refCy:ref.cy};
+      for(let idx=geom.first;idx<=geom.last;idx++){
         const name=names[idx];
         if(!merged[name]){ merged[name]={e:[],m:[],bbox:null}; results[name]={}; missingSide[name]=['e','m']; }
         if(!merged[name].bbox){
@@ -616,6 +661,19 @@ async function scanOneImage(worker,img,fileName){
         if(!line.words) continue;
         const {cands}=lineCandidates(line,cnv.width);
         cell.e.push(...cands.e); cell.m.push(...cands.m);
+        /* parsePassと同じく行テキスト全体からの抽出も投票に加える
+           （単語単位だけでは票が足りず、誤った panel 読みを覆せない） */
+        const ltoks=[]; const lre=/(\d+(?:\.\d+)?)\s*(%|万)?/g; let lmm;
+        while((lmm=lre.exec(line.text||''))!==null){
+          const suf=lmm[2]||'';
+          if(suf==='%'||suf==='万'||lmm[1].includes('.')){
+            let v=parseFloat(lmm[1]);
+            const dc=lmm[1].includes('.')?lmm[1].split('.')[1].length:0;
+            if(dc>2)v=Math.floor(v*100)/100;
+            ltoks.push({value:v,digits:String(v).replace('.',''),hasDot:lmm[1].includes('.'),suffix:suf,clean:!!suf,fragment:false,conf:line.confidence||0});
+          }
+        }
+        if(ltoks.length>=2){ cell.e.push(ltoks[0]); cell.m.push(ltoks[1]); }
       }
     }
     await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.%'});
@@ -625,10 +683,11 @@ async function scanOneImage(worker,img,fileName){
       const sctx=sep3.getContext('2d'); sctx.drawImage(sep,0,0,sep3.width,sep3.height);
       const r=await worker.recognize(sep3);
       const toks=[]; const re2=/(\d+(?:\.\d+)?)%?/g; let mm2;
-      while((mm2=re2.exec(r.data.text||''))!==null){ if(mm2[1].includes('.')) toks.push(mm2[1]); }
+      while((mm2=re2.exec(r.data.text||''))!==null){ if(mm2[1].includes('.')&&mm2[1].split('.')[1].length<=2) toks.push(mm2[1]); }
+      /* 小数部が3桁以上の色分離読み（117.400←117.44）は桁の誤読。
+         切り捨てると別物の値（117.4）ができて投票で勝ってしまうため不採用にする */
       if(toks.length){
         let v=parseFloat(toks[0]);
-        if(toks[0].split('.')[1].length>2) v=Math.floor(v*100)/100;
         cell[side].push({value:v,digits:String(v).replace('.',''),hasDot:true,suffix:'%',clean:true,fragment:false,sep:true,conf:r.data.confidence||0});
         $('raw').value+='色分離再読 '+name+' '+side+': '+(r.data.text||'').trim()+'\n';
       }
@@ -636,7 +695,8 @@ async function scanOneImage(worker,img,fileName){
     await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
     for(const side of ['e','m']){
       const v=vote(cell[side]);
-      if(v) results[name][side]=v.value;
+      if(acceptVal(name,v)) results[name][side]=v.value;
+      else if(v) delete results[name][side];
     }
   }
   /* 救済フェーズ（最後の保険・追加のみで、確定した値は絶対に上書きしない）:
@@ -673,28 +733,30 @@ async function scanOneImage(worker,img,fileName){
       await worker.setParameters({tessedit_pageseg_mode:'6'});
       for(const cnv of [wideC,wideB]){
         const rr=await worker.recognize(cnv);
-        let bestLine=null,bestDist=Infinity;
+        let bestLine=null,bestDist=Infinity,nameMatched=false;
         for(const line of rr.data.lines||[]){
           if(!line.words) continue;
+          if(/戦闘/.test(line.text)) continue; /* 総戦闘力の行は絶対に拾わない */
           const {nameText,cands}=lineCandidates(line,cnv.width);
           if(!cands.e.length&&!cands.m.length) continue;
           const bn=bestName(nameText);
-          if(requireName){
-            if(bn&&bn.index===idx&&bn.score>=0.6){ cell.e.push(...cands.e); cell.m.push(...cands.m); }
-          }else{
-            if(bn&&bn.index!==idx) continue; /* 隣の行と分かるものは拾わない */
-            const lcy=(line.bbox.y0+line.bbox.y1)/2, dist=Math.abs(lcy-cnv.height/2);
-            if(dist<bestDist){ bestDist=dist; bestLine=cands; }
-          }
+          if(requireName&&bn&&bn.index===idx&&bn.score>=0.6){ cell.e.push(...cands.e); cell.m.push(...cands.m); nameMatched=true; continue; }
+          if(bn&&bn.index!==idx) continue; /* 別の項目と分かる行は拾わない */
+          const lcy=(line.bbox.y0+line.bbox.y1)/2, dist=Math.abs(lcy-cnv.height/2);
+          if(dist<bestDist){ bestDist=dist; bestLine=cands; }
         }
-        if(!requireName&&bestLine&&bestDist<=cnv.height*0.32){ cell.e.push(...bestLine.e); cell.m.push(...bestLine.m); }
+        /* 範囲の上側の行は原則として項目名の一致を必須にするが、
+           切り出し内でもラベルが読めなかった場合は、中心に一番近い行を
+           採用する。総戦闘力の行は約2行分上にあり、中心から0.32*高さの
+           範囲には入らないため、誤って拾うことはない。 */
+        if(bestLine&&bestDist<=cnv.height*0.32&&(!requireName||!nameMatched)){ cell.e.push(...bestLine.e); cell.m.push(...bestLine.m); }
         $('raw').value+='救済再読 '+name+': '+(rr.data.text||'').replace(/\n/g,' ').trim()+'\n';
       }
       await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
       for(const side of ['e','m']){
         if(results[name]&&results[name][side]!==undefined) continue;
         const v=vote(cell[side]);
-        if(v){ if(!results[name]) results[name]={}; results[name][side]=v.value; $('raw').value+='救済で読み取りました: '+name+' '+side+' = '+v.value+'\n'; }
+        if(acceptVal(name,v)){ if(!results[name]) results[name]={}; results[name][side]=v.value; $('raw').value+='救済で読み取りました: '+name+' '+side+' = '+v.value+'\n'; }
       }
     }
   }
