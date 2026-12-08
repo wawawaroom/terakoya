@@ -1375,8 +1375,11 @@ build();
 'use strict';
 /* ================= 霊獣ショーケース =================
    霊獣詳細スクショから受動特性のタグ（色ピル＋白文字）を画素検出し、
-   反転グレースケールでOCRする。読みは安定しないことがあるため、
-   必ず「確認・修正」欄に下書きとして入れ、人が直してからカード化する。
+   反転グレースケールでOCRする。特性数は世代で変わる（2〜6個）ため、
+   検出は件数を決め打ちせず、グリッド補完の空セルは被覆率で除く。
+   辞典に一致しないタグは、ぼかしなし拡大で再読する。読みは安定しない
+   ことがあるため、必ず「確認・修正」欄に下書きとして入れ（読めなかった
+   欄は空欄で残す）、人が直してからカード化する。
    特性の効果は TRAIT_DICT に追記していくと、カードに自動で出る。 */
 const TRAIT_DICT = {
   // 赤特性（2026-12-08 ゆみさん提供、正本は traits.md）
@@ -1467,12 +1470,29 @@ function levDist(a,b){
   }
   return prev[n];
 }
+/* OCRで混同しやすい字同士（力とカは形がほぼ同じで読み違えやすい）は
+   置換コスト0として辞典と照合する。それ以外の編集距離は levDist と同じ。 */
+const CONFUSE_PAIRS=[['力','カ']];
+function snapDist(a,b){
+  const m=a.length,n=b.length;
+  if(!m) return n; if(!n) return m;
+  const eq=(x,y)=> x===y || CONFUSE_PAIRS.some(p=>(p[0]===x&&p[1]===y)||(p[0]===y&&p[1]===x));
+  let prev=Array.from({length:n+1},(_,j)=>j), cur=new Array(n+1);
+  for(let i=1;i<=m;i++){
+    cur[0]=i;
+    for(let j=1;j<=n;j++){
+      cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(eq(a[i-1],b[j-1])?0:1));
+    }
+    [prev,cur]=[cur,prev];
+  }
+  return prev[n];
+}
 /* 辞典にキーがあれば、1文字違いまで辞典の表記に寄せる */
 function snapTrait(name){
   const keys=Object.keys(TRAIT_DICT);
   if(!keys.length || TRAIT_DICT[name]!==undefined) return name;
   let best=null, bd=2;
-  for(const k of keys){ const d=levDist(name,k); if(d<bd){ bd=d; best=k; } }
+  for(const k of keys){ const d=snapDist(name,k); if(d<bd){ bd=d; best=k; } }
   return (best && bd<=1) ? best : name;
 }
 function cleanOcrText(t){
@@ -1552,14 +1572,26 @@ function detectTraitBoxes(img){
     for(const x0 of colX0) out.push({x:x0, y:ri.y0, w:maxW, h:ri.y1-ri.y0+1});
   }
   out.sort((p,q)=> p.y-q.y || p.x-q.x);
+  /* 特性数は世代で変わる（2〜6個）ため、行×列のグリッド補完で生じた
+     「ピルの無い空セル」（特性が少ない行の余り）は、ピル色の被覆率で落とす。
+     実物のピルは被覆率0.84以上、空セルは0.05程度だったので閾値は0.35。 */
+  const covered=out.filter(b=>{
+    let n=0,tot=0;
+    const x0=Math.max(0,Math.floor(b.x)), x1=Math.min(W,Math.ceil(b.x+b.w));
+    const y0=Math.max(0,Math.floor(b.y)), y1=Math.min(H,Math.ceil(b.y+b.h));
+    for(let y=y0;y<y1;y+=2) for(let x=x0;x<x1;x+=2){ tot++; if(isPill(x,y)) n++; }
+    return tot>0 && (n/tot)>=0.35;
+  });
+  if(covered.length && covered.length<out.length){ out.length=0; out.push(...covered); }
   const s=img.width/W;
   return { boxes: out.map(b=>({x:b.x*s, y:b.y*s, w:b.w*s, h:b.h*s})), pillTop: (out.length?out[0].y:rows[0].s)*s };
 }
 
 /* タグ1個分を反転グレースケール化したOCR用キャンバスにする。
-   元の大きさで反転してから拡大する（先に拡大すると文字が読めなくなる場合がある） */
-function traitOcrCanvas(img, box){
-  const scale=3, pad=30;
+   元の大きさで反転してから拡大する（先に拡大すると文字が読めなくなる場合がある）。
+   crisp=true は再読用：拡大時のぼかしを切り、画数の多い漢字の輪郭を保つ。 */
+function traitOcrCanvas(img, box, crisp){
+  const scale=crisp?2:3, pad=30;
   const inner=document.createElement('canvas');
   inner.width=Math.max(1,Math.round(box.w));
   inner.height=Math.max(1,Math.round(box.h));
@@ -1575,6 +1607,7 @@ function traitOcrCanvas(img, box){
   c.width=inner.width*scale+pad*2; c.height=inner.height*scale+pad*2;
   const ctx=c.getContext('2d');
   ctx.fillStyle='white'; ctx.fillRect(0,0,c.width,c.height);
+  if(crisp) ctx.imageSmoothingEnabled=false;
   ctx.drawImage(inner,pad,pad,inner.width*scale,inner.height*scale);
   return c;
 }
@@ -1658,12 +1691,30 @@ async function scanBeast(){
     const traits=[];
     for(let i=0;i<det.boxes.length;i++){
       st.textContent='特性を読み取り中… '+(i+1)+'/'+det.boxes.length;
-      const r=await worker.recognize(traitOcrCanvas(img, det.boxes[i]));
-      const t=snapTrait(cleanOcrText(r.data.text));
-      if(t) traits.push(t);
+      /* 1回で辞典に一致しなければ、ぼかしなし拡大でもう1回読む（画数の多い
+         漢字は、通常拡大のぼかしで潰れて読み落とすことがあるため）。
+         それでも一致しない場合は、辞典に一番近い読みを下書きとして残す。 */
+      let best='', bestD=Infinity;
+      for(const crisp of [false,true]){
+        const r=await worker.recognize(traitOcrCanvas(img, det.boxes[i], crisp));
+        const t=snapTrait(cleanOcrText(r.data.text));
+        if(TRAIT_DICT[t]!==undefined){ best=t; break; }
+        if(t){
+          let d=Infinity;
+          for(const k of Object.keys(TRAIT_DICT)) d=Math.min(d, snapDist(t,k));
+          if(d<bestD){ bestD=d; best=t; }
+        }
+      }
+      /* 読めなかった場合も空欄の行を残し、黙って件数を減らさない */
+      traits.push(best);
     }
     setTraitRows(traits);
-    st.textContent='読み取りました（特性'+traits.length+'件）。名前や特性が間違っていたら、上の欄で直してから「ショーケースを作る」を押してください。';
+    const got=traits.filter(t=>t).length;
+    if(got===traits.length){
+      st.textContent='読み取りました（特性'+traits.length+'件）。名前や特性が間違っていたら、上の欄で直してから「ショーケースを作る」を押してください。';
+    }else{
+      st.textContent='読み取りました（特性'+got+'件）。'+traits.length+'件中'+(traits.length-got)+'件は読み取れず空欄にしました。お手数ですが空欄に手入力してください。名前や特性が間違っていたら、上の欄で直してから「ショーケースを作る」を押してください。';
+    }
   }catch(e){
     st.textContent='読み取りでエラーが起きました。下の欄に手入力してカードを作ってください。';
     setTraitRows([]);
