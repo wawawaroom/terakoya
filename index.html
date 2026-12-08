@@ -780,6 +780,7 @@ async function scanOneImage(worker,img,fileName){
      この勝者を「別の切り出しでも同じ値が読めた場合にだけ」確定してよく、
      負けた側の値で上書き（覆す）ことは絶対にしない。 */
   const contestedBlank={};
+  const sepBlank=new Set(); /* 色分離ルール(sepContest)で空欄にしたセルだけを記録（name|side）。救済の色分離確認はこのセルのみに使う */
   for(const [name,cell] of Object.entries(merged)){
     results[name]={};
     const pv={};
@@ -1026,6 +1027,7 @@ async function scanOneImage(worker,img,fileName){
       }
       if(sepContest){
         (contestedBlank[name] ||= new Map()).set(side,sepVal);
+        sepBlank.add(name+'|'+side);
         delete results[name][side];
         $('raw').value+='色分離再読が '+sepVal+' で一致し panel 値 '+v.value+' と食い違うため空欄にします: '+name+' '+side+'\n';
         continue;
@@ -1048,12 +1050,22 @@ async function scanOneImage(worker,img,fileName){
   if(geom){
     const scale=panel.w/1600;
     const lo=Math.max(0,geom.first-1), hi=Math.min(names.length-1,geom.last+3);
+    /* ラベルの前方一致ファミリー（破霊 ⊂ 破霊ダメ、会心 ⊂ 会心抵抗 等）:
+       対象行のラベル末尾が読み崩れると、接頭辞だけの別項目として
+       照合されてしまう（破霊ダメ→破霊）。その行は対象行本人かもしれず、
+       ラベルだけでは隣の行と区別できないため、「別の項目」と即断せず
+       推定中心からの距離（幾何）で競わせる。隣の行そのものは約1行分
+       離れていて中心バンド（0.32*高さ≒0.55行間）の外にあるため、
+       これで隣の行を誤って拾うことはない。前方一致でない別項目
+       （破霊抵抗の行が破霊ダメに化ける等）は従来どおり除外する。
+       実機（Android）で破霊ダメだけが残った主因がこれだった:
+       救済の切り出しでは正しい数字が読めていたのに、ラベルが
+       「破霊」に化けた行が丸ごと捨てられていた。 */
+    const prefixKin=(a,b)=>{ const A=names[a],B=names[b]; return A!==B&&(A.startsWith(B)||B.startsWith(A)); };
     for(let idx=lo;idx<=hi;idx++){
       const name=names[idx];
-      const r=results[name];
-      const eMiss=!r||r.e===undefined, mMiss=!r||r.m===undefined;
-      if(!eMiss&&!mMiss) continue;
-      const isEdge=idx<geom.first||idx>geom.last;
+      const missSides=()=>{ const r=results[name]; return ['e','m'].filter(s=>!r||r[s]===undefined); };
+      if(!missSides().length) continue;
       /* 範囲の上側（ヘッダーの総戦闘力行が近い）だけ項目名の一致を必須にする。
          下側の続き行は、切り出し（行高の約2.2倍・中心＝推定行）に隣の行が
          ほぼ入らないため、中心に一番近い行を採用してよい（項目名が別の
@@ -1061,57 +1073,114 @@ async function scanOneImage(worker,img,fileName){
       const requireName=idx<geom.first;
       const cy=geom.refCy+(idx-geom.refIdx)*geom.pitch;
       const chh=geom.medH*scale;
-      const rect={x:panel.x,y:Math.max(0,Math.round(panel.y+cy*scale-chh*1.1)),w:panel.w,h:Math.round(chh*2.2)};
-      if(rect.y+rect.h>img.height) rect.h=img.height-rect.y;
-      if(rect.h<10) continue;
-      const wideC=drawRegion(img,rect,panel.w*3);
-      const wideB=drawRegion(img,rect,panel.w*3);
-      const bctx=wideB.getContext('2d'); bctx.drawImage(binarizeCanvas(drawRegion(img,rect,panel.w)),0,0,wideB.width,wideB.height);
-      const cell={e:[],m:[]};
-      await worker.setParameters({tessedit_pageseg_mode:'6'});
-      for(const cnv of [wideC,wideB]){
-        const rr=await worker.recognize(cnv);
-        /* 総戦闘力のヘッダー行は絶対に拾わない。実機（Safari）では
-           ラベルと数字が別の行に分かれて読まれることがあり、「戦闘」を
-           含む行だけを除いても数字だけの行が残ってしまった
-           （32.43兆→「82.48」、22.74兆→「274」が破霊ダメとして採用された）。
-           そこで、ヘッダーと読めた行（空白を除いて「戦闘」を含む行、
-           または「兆」を含む行）の縦位置の帯を記録し、同じ帯にある行は
-           数字だけの行も含めてすべて除外する。 */
-        const headerYs=[];
-        for(const line of rr.data.lines||[]){ const t=(line.text||'').replace(/\s/g,''); if(/戦闘/.test(t)||t.includes('兆')) headerYs.push((line.bbox.y0+line.bbox.y1)/2); }
-        const nearHeader=bbox=>{ const cy=(bbox.y0+bbox.y1)/2, hh=Math.max(1,bbox.y1-bbox.y0); return headerYs.some(hy=>Math.abs(cy-hy)<=hh*0.75); };
-        let bestLine=null,bestDist=Infinity,nameMatched=false;
-        for(const line of rr.data.lines||[]){
-          if(!line.words) continue;
-          if(/戦闘/.test((line.text||'').replace(/\s/g,''))) continue; /* 総戦闘力の行は絶対に拾わない */
-          if(nearHeader(line.bbox)) continue; /* 分かれて読まれたヘッダーの数字も拾わない */
-          const {nameText,cands}=lineCandidates(line,cnv.width);
-          if(!cands.e.length&&!cands.m.length) continue;
-          const bn=bestName(nameText);
-          if(requireName&&bn&&bn.index===idx&&bn.score>=0.6){ cell.e.push(...cands.e); cell.m.push(...cands.m); nameMatched=true; continue; }
-          if(bn&&bn.index!==idx) continue; /* 別の項目と分かる行は拾わない */
-          const lcy=(line.bbox.y0+line.bbox.y1)/2, dist=Math.abs(lcy-cnv.height/2);
-          if(dist<bestDist){ bestDist=dist; bestLine=cands; }
+      const tryRescue=async(rect)=>{
+        if(rect.y<0) rect.y=0;
+        if(rect.y+rect.h>img.height) rect.h=img.height-rect.y;
+        if(rect.h<10) return;
+        const wideC=drawRegion(img,rect,panel.w*3);
+        const wideB=drawRegion(img,rect,panel.w*3);
+        const bctx=wideB.getContext('2d'); bctx.drawImage(binarizeCanvas(drawRegion(img,rect,panel.w)),0,0,wideB.width,wideB.height);
+        const cell={e:[],m:[]};
+        await worker.setParameters({tessedit_pageseg_mode:'6'});
+        for(const cnv of [wideC,wideB]){
+          const rr=await worker.recognize(cnv);
+          /* 総戦闘力のヘッダー行は絶対に拾わない。実機（Safari）では
+             ラベルと数字が別の行に分かれて読まれることがあり、「戦闘」を
+             含む行だけを除いても数字だけの行が残ってしまった
+             （32.43兆→「82.48」、22.74兆→「274」が破霊ダメとして採用された）。
+             そこで、ヘッダーと読めた行（空白を除いて「戦闘」を含む行、
+             または「兆」を含む行）の縦位置の帯を記録し、同じ帯にある行は
+             数字だけの行も含めてすべて除外する。 */
+          const headerYs=[];
+          for(const line of rr.data.lines||[]){ const t=(line.text||'').replace(/\s/g,''); if(/戦闘/.test(t)||t.includes('兆')) headerYs.push((line.bbox.y0+line.bbox.y1)/2); }
+          const nearHeader=bbox=>{ const lcy=(bbox.y0+bbox.y1)/2, hh=Math.max(1,bbox.y1-bbox.y0); return headerYs.some(hy=>Math.abs(lcy-hy)<=hh*0.75); };
+          let bestLine=null,bestDist=Infinity,nameMatched=false;
+          for(const line of rr.data.lines||[]){
+            if(!line.words) continue;
+            if(/戦闘/.test((line.text||'').replace(/\s/g,''))) continue; /* 総戦闘力の行は絶対に拾わない */
+            if(nearHeader(line.bbox)) continue; /* 分かれて読まれたヘッダーの数字も拾わない */
+            const {nameText,cands}=lineCandidates(line,cnv.width);
+            if(!cands.e.length&&!cands.m.length) continue;
+            const bn=bestName(nameText);
+            /* ラベルが対象項目と一致した行は、その項目の行として採用する
+               （従来は上側の行だけだったが、一致の根拠は上下で変わらない）。 */
+            if(bn&&bn.index===idx&&bn.score>=0.6){ cell.e.push(...cands.e); cell.m.push(...cands.m); nameMatched=true; continue; }
+            if(bn&&bn.index!==idx&&!prefixKin(bn.index,idx)) continue; /* 別の項目と分かる行は拾わない（前方一致ファミリーは幾何で競わせる） */
+            const lcy=(line.bbox.y0+line.bbox.y1)/2, dist=Math.abs(lcy-cnv.height/2);
+            if(dist<bestDist){ bestDist=dist; bestLine=cands; }
+          }
+          /* 範囲の上側の行は原則として項目名の一致を必須にするが、
+             切り出し内でもラベルが読めなかった場合は、中心に一番近い行を
+             採用する。総戦闘力の行は約2行分上にあり、中心から0.32*高さの
+             範囲には入らないため、誤って拾うことはない。 */
+          if(bestLine&&bestDist<=cnv.height*0.32&&(!requireName||!nameMatched)){ cell.e.push(...bestLine.e); cell.m.push(...bestLine.m); }
+          $('raw').value+='救済再読 '+name+': '+(rr.data.text||'').replace(/\n/g,' ').trim()+'\n';
         }
-        /* 範囲の上側の行は原則として項目名の一致を必須にするが、
-           切り出し内でもラベルが読めなかった場合は、中心に一番近い行を
-           採用する。総戦闘力の行は約2行分上にあり、中心から0.32*高さの
-           範囲には入らないため、誤って拾うことはない。 */
-        if(bestLine&&bestDist<=cnv.height*0.32&&(!requireName||!nameMatched)){ cell.e.push(...bestLine.e); cell.m.push(...bestLine.m); }
-        $('raw').value+='救済再読 '+name+': '+(rr.data.text||'').replace(/\n/g,' ').trim()+'\n';
-      }
-      await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
-      for(const side of ['e','m']){
-        if(results[name]&&results[name][side]!==undefined) continue;
-        const v=vote(cell[side]);
-        /* 読みが割れて空欄にしたセルは、救済の読みが「割れた時の勝者と
-           同じ値」を独立に確認した場合だけ確定する。負けた側の値で
-           覆すことはしない（199.66で割れたセルに救済が190.66を入れた
-           実例があるため）。 */
-        const cw=contestedBlank[name]?contestedBlank[name].get(side):undefined;
-        if(cw!==undefined&&(!v||v.value!==cw)) continue;
-        if(acceptVal(name,v)&&!v.contested){ if(!results[name]) results[name]={}; results[name][side]=v.value; $('raw').value+='救済で読み取りました: '+name+' '+side+' = '+v.value+'\n'; }
+        /* 割れて空欄にしたセル（contestedBlank）の確定は、色分離読みの
+           独立確認でのみ行う。panel 系の通常読みは字形混同（9→0 等）を
+           全ての読みで共有することがあり、広い切り出しの救済再読も
+           同じ誤読を繰り返すため、通常の投票では勝者を確認できない
+           （回避・相手 359.91 の実例: panel・行再読・救済の通常読みが
+           全て 350.91 で、色分離だけが 359.91 を読んだ。通常投票の
+           救済は 350.91 を返し続け、勝者と一致しないため確定できず
+           空欄のまま残った）。そこで救済の切り出しでも色分離
+           （×3 ホワイトリスト有／×4 無の2方式）を読み、両方が
+           「割れた時の勝者」と一致した場合だけ、その勝者を確定する。
+           負けた側の値を確定することは決してない。
+           ただし対象は色分離ルールで空欄にしたセル（sepBlank）だけに
+           限る。通常の拮抗セルでは勝者が末尾欠け（113.8 ← 本当は
+           113.89）のことがあり、色分離再読は末尾の9を落として同じ
+           欠け値を返しがちで、誤値をそのまま確定してしまう
+           （Android の会心ブロック・味方で実際に発生）。色分離ルールの
+           セルは桁数が同じで 0↔9 置換だけの食い違いなので、この
+           危険がない。 */
+        await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.%'});
+        for(const side of ['e','m']){
+          if(results[name]&&results[name][side]!==undefined) continue;
+          if(!sepBlank.has(name+'|'+side)) continue;
+          const cw=contestedBlank[name]?contestedBlank[name].get(side):undefined;
+          if(cw===undefined) continue;
+          const sepBase=colorFilterCanvas(drawRegion(img,rect,panel.w),side==='e'?'red':'blue');
+          const sep3=drawRegion(img,rect,panel.w*3);
+          sep3.getContext('2d').drawImage(sepBase,0,0,sep3.width,sep3.height);
+          const r3=await worker.recognize(sep3);
+          const sv3=sepValue(r3.data.text);
+          await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
+          const sep4=drawRegion(img,rect,panel.w*4);
+          sep4.getContext('2d').drawImage(sepBase,0,0,sep4.width,sep4.height);
+          const r4=await worker.recognize(sep4);
+          const sv4=sepValue(r4.data.text);
+          $('raw').value+='救済色分離 '+name+' '+side+': '+(r3.data.text||'').trim()+' / '+(r4.data.text||'').trim()+'\n';
+          if(sv3&&sv4&&parseFloat(sv3)===cw&&parseFloat(sv4)===cw){
+            if(!results[name]) results[name]={};
+            results[name][side]=cw;
+            $('raw').value+='救済の色分離確認で確定しました: '+name+' '+side+' = '+cw+'\n';
+          }
+          await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.%'});
+        }
+        await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
+        for(const side of ['e','m']){
+          if(results[name]&&results[name][side]!==undefined) continue;
+          const v=vote(cell[side]);
+          /* 読みが割れて空欄にしたセルは、救済の読みが「割れた時の勝者と
+             同じ値」を独立に確認した場合だけ確定する。負けた側の値で
+             覆すことはしない（199.66で割れたセルに救済が190.66を入れた
+             実例があるため）。 */
+          const cw=contestedBlank[name]?contestedBlank[name].get(side):undefined;
+          if(cw!==undefined&&(!v||v.value!==cw)) continue;
+          if(acceptVal(name,v)&&!v.contested){ if(!results[name]) results[name]={}; results[name][side]=v.value; $('raw').value+='救済で読み取りました: '+name+' '+side+' = '+v.value+'\n'; }
+        }
+      };
+      await tryRescue({x:panel.x,y:Math.max(0,Math.round(panel.y+cy*scale-chh*1.1)),w:panel.w,h:Math.round(chh*2.2)});
+      /* 最下行の保険: 広い切り出し（行高の2.2倍）は、最終行のすぐ下にある
+         フッター行（「数値が0の属性を非表示」トグル、最終行中心から
+         約1.5行間下）との余白が小さく、環境によっては行が融合して
+         中心がずれたり、隣行の断片が混ざったりする。まだ空欄の場合は、
+         推定中心の1行分（行間×1.1）だけを切り出して読み直す。
+         この切り出しには上下の行の文字がほぼ入らない。 */
+      if(missSides().length){
+        const pOrig=geom.pitch*scale;
+        if(pOrig>10) await tryRescue({x:panel.x,y:Math.round(panel.y+cy*scale-pOrig*0.55),w:panel.w,h:Math.round(pOrig*1.1)});
       }
     }
   }
