@@ -143,7 +143,7 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <button onclick="show('home')">← トップに戻る</button>
 <h2>🧮 ステータス計算機</h2>
 <select id="kind" onchange="build()">
-<option>守護</option>
+<option>守御</option>
 <option>回避</option>
 <option>冷却短縮</option>
 <option>会心</option>
@@ -197,8 +197,8 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <button onclick="show('home')">← トップに戻る</button>
 <h2>📚 ステータス辞典</h2>
 
-<h3>🛡️ 守護・守護無視</h3>
-<p>公式LINEのAI回答によると、HP100％時の守護による軽減効果は0％。HPが減るにつれて効果が高まり、HP15％で最大効果に達します。守護無視を差し引いた後の上限は90％です。詳細な計算順序は未確認です。</p>
+<h3>🛡️ 守御・守御無視</h3>
+<p>公式LINEのAI回答によると、HP100％時の守御による軽減効果は0％。HPが減るにつれて効果が高まり、HP15％で最大効果に達します。守御無視を差し引いた後の上限は90％です。詳細な計算順序は未確認です。</p>
 
 <h3>💨 回避・回避無視</h3>
 <p>自身の回避から相手の回避無視を差し引いて判定します。有効回避率の上限は70％です。</p>
@@ -268,7 +268,7 @@ function field(id,label,value){
 function build(){
   const k=$('kind').value;
   let h='';
-  if(k==='守護'||k==='回避'){
+  if(k==='守御'||k==='回避'){
     h=field('a','自身の'+k+'（％）',130)+field('b','相手の'+k+'無視（％）',30);
   }else if(k==='冷却短縮'){
     h=field('a','主動スキル冷却時間（秒）',30)+field('b','受動スキル持続時間（秒）',25)+field('c','現在の冷却短縮（％）',20);
@@ -294,13 +294,13 @@ function calculate(){
     $('calcResult').textContent='数値を入力してください';
     return;
   }
-  if(k==='守護'||k==='回避'){
-    const cap=k==='守護'?90:70;
+  if(k==='守御'||k==='回避'){
+    const cap=k==='守御'?90:70;
     const r=clamp(a-b,cap);
-    h='有効'+k+(k==='守護'?'値の上限':'率')+'<div class="big">'+fmt(r)+'％</div>';
+    h='有効'+k+(k==='守御'?'値の上限':'率')+'<div class="big">'+fmt(r)+'％</div>';
     h+='上限に必要な'+k+'：'+fmt(b+cap)+'％';
     h+='<p>'+(r===cap?'🎉 上限に到達！':'あと '+fmt(b+cap-a)+'ポイント必要')+'</p>';
-    if(k==='守護')h+='<small>HPによる軽減効果の変動は未計算です。</small>';
+    if(k==='守御')h+='<small>HPによる軽減効果の変動は未計算です。</small>';
   }else if(k==='冷却短縮'){
     if(a===0||b===0||c===null){
       $('calcResult').textContent='正しい数値を入力してください';
@@ -345,7 +345,7 @@ const names=[
 '破霊','破霊抵抗','破霊ダメ','破霊ブロック',
 '全般ダメボーナス','全般ダメ軽減',
 '防御貫通','ブロック','回避','回避無視',
-'守護','守護無視','冷却短縮','急速'
+'守御','守御無視','冷却短縮','急速'
 ];
 const WAN_ITEMS=new Set(['防御貫通','ブロック']);
 
@@ -419,7 +419,7 @@ function diff(side,a,b){
    1. 画像ごとに、明るいパネル領域を画素走査で検出して切り出す（画面上端からの固定比率は使わない）。
    2. 切り出しを「カラー」「二値化」「別形状の切り出し」の3通りで各1回ずつOCRする（旧版は44回）。
    3. OCRの単語位置（左=項目名 / 中央=相手 / 右=味方）と項目名の並び順から行を特定し、
-      複数パスの候補を信頼度つき投票で決める。守御→守護の表記ゆれを吸収。
+      複数パスの候補を信頼度つき投票で決める。守護・守御の表記ゆれを吸収（正規形は守御）。
    4. 欠けた行・候補が割れた項目・万単位の項目だけ、その行を切り直して再読する
       （行単位・色分離つき。再読は欠けた行を最優先し、上限で最終行を落とさない。
       どのパスでも割り当てられなかった行は、行間隔から位置を推定して再読する）。
@@ -508,7 +508,7 @@ function colorFilterCanvas(src,mode){
 /* ---- OCR結果の解釈 ---- */
 const FOLD={'ガ':'カ','ギ':'キ','グ':'ク','ゲ':'ケ','ゴ':'コ','ザ':'サ','ジ':'シ','ズ':'ス','ゼ':'セ','ゾ':'ソ','ダ':'タ','ヂ':'チ','ヅ':'ツ','デ':'テ','ド':'ト','バ':'ハ','ビ':'ヒ','ブ':'フ','ベ':'ヘ','ボ':'ホ','パ':'ハ','ピ':'ヒ','プ':'フ','ペ':'ヘ','ポ':'ホ'};
 function normName(s){
-  return (s||'').replace(/[\s　]/g,'').replace(/守御/g,'守護').replace(/[^ぁ-んァ-ヶ一-龥]/g,'').replace(/[ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ]/g,c=>FOLD[c]);
+  return (s||'').replace(/[\s　]/g,'').replace(/守護/g,'守御').replace(/[^ぁ-んァ-ヶ一-龥]/g,'').replace(/[ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ]/g,c=>FOLD[c]);
 }
 const FNAMES=names.map(n=>normName(n));
 function lcs(a,b){
@@ -1237,9 +1237,9 @@ async function scanImages(){
 /* 【編集用】ステータスが付き得る装備枠の対応表。
    分かる範囲で追記・修正してください。未記入のステータスは
    「付いたものを持っていたら」という条件付きの言い方で助言します。
-   例: '会心抵抗':['神器','騎乗'], '守護':['背飾り']                 */
+   例: '会心抵抗':['神器','騎乗'], '守御':['背飾り']                 */
 const STAT_SOURCES={
-  /* '会心':[], '会心抵抗':[], '守護':[], … */
+  /* '会心':[], '会心抵抗':[], '守御':[], … */
 };
 function sourceHint(stat){
   const s=STAT_SOURCES[stat];
@@ -1270,7 +1270,7 @@ function buildAdvice(){
       P(4,foeDmg,'相手の'+k+'ダメもこちらのブロックを '+fmt(foeDmg)+' ポイント超えています。'+k+'ブロックをあと '+fmt(foeDmg)+' ポイントより多く上げると抑えられます。');
     }
   }
-  for(const k of ['回避','守護']){
+  for(const k of ['回避','守御']){
     const cap=k==='回避'?70:90;
     const myRaw=diff('m',k,k+'無視'), foeRaw=diff('e',k,k+'無視');
     if(myRaw!==null){
@@ -1333,11 +1333,11 @@ function diagnose(){
       strengths.push(k+'：相手より発生系の差分が大きいです。');
     }
   }
-  for(const k of ['回避','守護']){
+  for(const k of ['回避','守御']){
     const cap=k==='回避'?70:90;
     const a=diff('m',k,k+'無視');
     const b=diff('e',k,k+'無視');
-    row(k==='守護'?'守護上限':k, a===null?null:clamp(a,cap), b===null?null:clamp(b,cap),'%');
+    row(k==='守御'?'守御上限':k, a===null?null:clamp(a,cap), b===null?null:clamp(b,cap),'%');
     if(a!==null){
       if(a>=cap) strengths.push(k+'：この相手に対して上限'+cap+'％に到達しています。');
       else tips.push(k+'：上限まであと'+fmt(cap-a)+'ポイントです。');
@@ -1364,7 +1364,7 @@ function diagnose(){
   h+='<div class="strengths"><h3>🍀 あなたの強み</h3>';
   h+=strengths.length?strengths.map(t=>'<p>・'+t+'</p>').join(''):'<p>確認できた範囲では該当項目がありません。</p>';
   h+='</div>';
-  h+='<p class="note">優位・劣位は項目ごとの数値比較です。発生率や実際のダメージ倍率、勝敗を示すものではありません。発生しない場合、対応する追加ダメージ効果は活かせません。守護は最大軽減効果の上限です。全般ダメ・防御貫通は参考差分です。騎乗・衣装・神器などの別枠効果は含みません。</p>';
+  h+='<p class="note">優位・劣位は項目ごとの数値比較です。発生率や実際のダメージ倍率、勝敗を示すものではありません。発生しない場合、対応する追加ダメージ効果は活かせません。守御は最大軽減効果の上限です。全般ダメ・防御貫通は参考差分です。騎乗・衣装・神器などの別枠効果は含みません。</p>';
   h+='<div style="margin-top:16px"><button type="button" onclick="saveRecord()">🌱 この結果を記録する</button> <span id="saveMsg" class="note"></span></div>';
   out.innerHTML=h;
 }
