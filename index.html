@@ -84,6 +84,16 @@ td.missing-name{color:#b03a4e;font-weight:bold}
 .traitRow{display:flex;gap:8px;margin:8px 0;align-items:center}
 .traitRow input{flex:1;padding:10px;border:1px solid var(--line);border-radius:12px;font-size:16px;min-width:0}
 .traitRow button{min-height:44px;padding:8px 12px;font-size:14px;white-space:nowrap}
+.traitItem{margin:8px 0}
+.traitItem .traitRow{margin:0}
+.candToggle{margin-top:6px;min-height:44px;padding:8px 14px;font-size:14px;background:var(--soft-yellow);border:1px solid var(--line);border-radius:12px}
+.candPanel{margin-top:6px;background:#fffdf4;border:1px solid var(--line);border-radius:14px;padding:10px}
+.candPanel .candNote{margin:0 0 8px}
+.candTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.candTabs button{min-height:40px;padding:6px 14px;font-size:14px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.candTabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.candList{display:flex;flex-wrap:wrap;gap:8px}
+.candList button{min-height:48px;padding:10px 14px;font-size:16px;border-radius:12px;background:#fff;border:1px solid var(--line)}
 #beastName{width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;font-size:16px;margin:6px 0 10px}
 #beastPreview{width:100%;border-radius:16px;margin-top:10px;border:1px solid var(--line)}
 .showCard{margin-top:16px;border:2px solid var(--line);border-radius:20px;overflow:hidden;background:linear-gradient(160deg,#fffdf4,#f2f8ec)}
@@ -224,7 +234,7 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <p id="beastStatus" aria-live="polite"></p>
 <img id="beastPreview" hidden alt="選んだスクショ">
 <h3>名前の確認・修正</h3>
-<p class="note">読み取りが間違っていたら、ここで直してからカードを作ってください。特性は行を増やしたり消したりできます。読み取りを使わず、手入力だけでカードを作ることもできます。</p>
+<p class="note">読み取りが間違っていたら、ここで直してからカードを作ってください。特性は行を増やしたり消したりできます。読み取りを使わず、手入力だけでカードを作ることもできます。読み取れなかった特性は、その行の下の「🔍 候補から選ぶ」から、タグの色ごとにタップで選べます。</p>
 <label for="beastName">霊獣の名前</label>
 <input id="beastName" type="text" placeholder="例：烈風狂鮫">
 <div id="traitInputs"></div>
@@ -1377,9 +1387,13 @@ build();
    霊獣詳細スクショから受動特性のタグ（色ピル＋白文字）を画素検出し、
    反転グレースケールでOCRする。特性数は世代で変わる（2〜6個）ため、
    検出は件数を決め打ちせず、グリッド補完の空セルは被覆率で除く。
-   辞典に一致しないタグは、ぼかしなし拡大で再読する。読みは安定しない
-   ことがあるため、必ず「確認・修正」欄に下書きとして入れ（読めなかった
-   欄は空欄で残す）、人が直してからカード化する。
+   辞典に一致しないタグは、ぼかしなし拡大・拡大倍率変更・二値化・
+   ページ分割モード変更・辞典文字ホワイトリストなど複数の方式で再読する
+   （TRAIT_OCR_VARIANTS）。読みは安定しないことがあるため、必ず
+   「確認・修正」欄に下書きとして入れ（読めなかった欄は空欄で残す）、
+   人が直してからカード化する。
+   辞典に一致しなかった行には「候補から選ぶ」も出す。タグの色で
+   TRAIT_GROUPS の候補に絞るので、漢字を打たなくてもタップで選べる。
    特性の効果は TRAIT_DICT に追記していくと、カードに自動で出る。 */
 const TRAIT_DICT = {
   // 赤特性（2026-12-08 ゆみさん提供、正本は traits.md）
@@ -1452,6 +1466,30 @@ const TRAIT_DICT = {
   'HP不足': '全般HP6%低下',
   '円滑': '会心1.5%低下',
 };
+/* 特性の色グループ（正本は traits.md の色分類）。タグの実色との対応は
+   実物スクショで確認済み：赤特性=赤〜ピンクのタグ、黄特性=オレンジのタグ、
+   紫特性=紫のタグ、青特性=青のタグ、グレー/白特性=彩度の低いタグ。
+   「候補から選ぶ」でこのグループごとに候補を絞るために使う。 */
+const TRAIT_GROUPS = {
+  red: { label:'赤', names:[
+    '白虎の力','捨身大霊法','神血の加護','玄武血裔','荒神の力','仏門守護','慈光の守護',
+    '覇下蛮力','祖獣護道','幽魔神撃','会心の極意','風霊足並','青丘霊法'] },
+  yellow: { label:'黄', names:[
+    '覚醒だ','怪物殺し','神魂護主','騰蛇の牙','退治の達人','附神の力・主','合格執事隊',
+    '附躯護主・主','祖獣護体','獣血沸騰','集中防御','ゴムゴムの獣','附神の力・受',
+    '附躯護主・受','鉄壁防御','全面防御','神魂打撃'] },
+  purple: { label:'紫', names:[
+    '鈍爪裂撃','鋭爪脆身','進退両難','安定志向','心霊爪拙','重厚躯体','運動過多',
+    '疾風の靴','獣性高険','甲殻護爪','刃に刃を','化血煉身','紙装甲','失敗恐怖症','背後出撃'] },
+  blue: { label:'青', names:[
+    '天生利爪','厚重甲殻','慎重','靭性皮膚','直球','基礎牢固','強靭','厚顔'] },
+  gray: { label:'グレー/白', names:[
+    '根基不穏','平和の爪','左支右絀','不器用','心不霊','神魂虚弱','脆皮','力弱',
+    '笨鳥不飛','HP不足','円滑'] },
+};
+/* 辞典の特性名に使われている文字だけのホワイトリスト。再読バリエーションの
+   1つとして使うと、似た別字への化けが減る。 */
+const TRAIT_WHITELIST=[...new Set(Object.keys(TRAIT_DICT).join(''))].join('');
 let showcaseImgURL='';
 
 function escHtml(s){
@@ -1471,9 +1509,12 @@ function levDist(a,b){
   return prev[n];
 }
 /* OCRで混同しやすい字同士（力とカは形がほぼ同じで読み違えやすい）は
-   置換コスト0として辞典と照合する。それ以外の編集距離は levDist と同じ。 */
+   置換コスト0として辞典と照合する。それ以外の編集距離は levDist と同じ。
+   また「・」はOCRで落ちやすいので、照合時は有無を無視する
+   （例：読み「附躯護主受」は辞典「附躯護主・受」と距離0になる）。 */
 const CONFUSE_PAIRS=[['力','カ']];
 function snapDist(a,b){
+  a=String(a).replace(/・/g,''); b=String(b).replace(/・/g,'');
   const m=a.length,n=b.length;
   if(!m) return n; if(!n) return m;
   const eq=(x,y)=> x===y || CONFUSE_PAIRS.some(p=>(p[0]===x&&p[1]===y)||(p[0]===y&&p[1]===x));
@@ -1497,6 +1538,19 @@ function snapTrait(name){
 }
 function cleanOcrText(t){
   return (t||'').replace(/[\s　]/g,'').replace(/[^ぁ-んァ-ヶ一-龥Ａ-Ｚａ-ｚ０-９]/g,'');
+}
+
+/* タグの代表色（色相 hue=0..360、彩度 sat=0..1）から TRAIT_GROUPS のキーを返す。
+   実物スクショでの測定：赤タグ hue≈356 sat≈0.40、黄（オレンジ）タグ hue≈26、
+   青タグ hue≈208。紫タグは hue 250〜340、グレー/白タグは低彩度とみなす。
+   緑系など想定外の色は null（候補は全色から選べるようにする）。 */
+function classifyPillGroup(hue, sat){
+  if(sat==null || sat<0.15 || hue==null) return 'gray';
+  if(hue>=340 || hue<12) return 'red';
+  if(hue<70) return 'yellow';
+  if(hue>=140 && hue<250) return 'blue';
+  if(hue>=250 && hue<340) return 'purple';
+  return null;
 }
 
 /* 色ピル（タグ）の並びを画素走査で検出する。戻り値は元画像座標の boxes と先頭行の y */
@@ -1583,15 +1637,43 @@ function detectTraitBoxes(img){
     return tot>0 && (n/tot)>=0.35;
   });
   if(covered.length && covered.length<out.length){ out.length=0; out.push(...covered); }
+  /* 各タグの代表色を測って色グループを付ける（「候補から選ぶ」の絞り込み用）。
+     白文字の画素は彩度0で色相が定まらないので、彩度の高い画素だけで
+     色相の円平均を取り、彩度は全体の平均で判定する。 */
+  const sampleGroup=b=>{
+    const x0=Math.max(0,Math.floor(b.x+b.w*0.15)), x1=Math.min(W,Math.ceil(b.x+b.w*0.85));
+    const y0=Math.max(0,Math.floor(b.y+b.h*0.15)), y1=Math.min(H,Math.ceil(b.y+b.h*0.85));
+    let sx=0, sy=0, nHue=0, satSum=0, nAll=0;
+    for(let y=y0;y<y1;y+=2) for(let x=x0;x<x1;x+=2){
+      const i=(y*W+x)*4, r=px[i], g=px[i+1], bl=px[i+2];
+      const mx=Math.max(r,g,bl), mn=Math.min(r,g,bl);
+      const sat=mx? (mx-mn)/mx : 0;
+      satSum+=sat; nAll++;
+      if(sat>=0.25 && mx>70){
+        const d=mx-mn; if(!d) continue;
+        let h;
+        if(mx===r) h=((g-bl)/d)%6; else if(mx===g) h=(bl-r)/d+2; else h=(r-g)/d+4;
+        h*=60; if(h<0) h+=360;
+        const rad=h*Math.PI/180; sx+=Math.cos(rad); sy+=Math.sin(rad); nHue++;
+      }
+    }
+    if(!nAll) return null;
+    const meanSat=satSum/nAll;
+    if(nHue<5) return classifyPillGroup(null, meanSat);
+    let hue=Math.atan2(sy,sx)*180/Math.PI; if(hue<0) hue+=360;
+    return classifyPillGroup(hue, meanSat);
+  };
+  const groups=out.map(sampleGroup);
   const s=img.width/W;
-  return { boxes: out.map(b=>({x:b.x*s, y:b.y*s, w:b.w*s, h:b.h*s})), pillTop: (out.length?out[0].y:rows[0].s)*s };
+  return { boxes: out.map((b,i)=>({x:b.x*s, y:b.y*s, w:b.w*s, h:b.h*s, group:groups[i]})), pillTop: (out.length?out[0].y:rows[0].s)*s };
 }
 
 /* タグ1個分を反転グレースケール化したOCR用キャンバスにする。
    元の大きさで反転してから拡大する（先に拡大すると文字が読めなくなる場合がある）。
-   crisp=true は再読用：拡大時のぼかしを切り、画数の多い漢字の輪郭を保つ。 */
-function traitOcrCanvas(img, box, crisp){
-  const scale=crisp?2:3, pad=30;
+   opts: {scale:拡大倍率, crisp:拡大時のぼかしを切る, bin:二値化のしきい値(反転後の値)} */
+function traitOcrCanvas(img, box, opts){
+  opts=opts||{};
+  const scale=opts.scale||3, pad=30;
   const inner=document.createElement('canvas');
   inner.width=Math.max(1,Math.round(box.w));
   inner.height=Math.max(1,Math.round(box.h));
@@ -1599,7 +1681,8 @@ function traitOcrCanvas(img, box, crisp){
   ictx.drawImage(img, box.x, box.y, box.w, box.h, 0, 0, inner.width, inner.height);
   const id=ictx.getImageData(0,0,inner.width,inner.height), d=id.data;
   for(let i=0;i<d.length;i+=4){
-    const v=255-(d[i]+d[i+1]+d[i+2])/3;
+    let v=255-(d[i]+d[i+1]+d[i+2])/3;
+    if(opts.bin) v = v<opts.bin ? 0 : 255;
     d[i]=d[i+1]=d[i+2]=v;
   }
   ictx.putImageData(id,0,0);
@@ -1607,10 +1690,23 @@ function traitOcrCanvas(img, box, crisp){
   c.width=inner.width*scale+pad*2; c.height=inner.height*scale+pad*2;
   const ctx=c.getContext('2d');
   ctx.fillStyle='white'; ctx.fillRect(0,0,c.width,c.height);
-  if(crisp) ctx.imageSmoothingEnabled=false;
+  if(opts.crisp) ctx.imageSmoothingEnabled=false;
   ctx.drawImage(inner,pad,pad,inner.width*scale,inner.height*scale);
   return c;
 }
+
+/* 特性タグの読み取りバリエーション。辞典に一致した時点で採用して打ち切る。
+   実機（iPhone）と検証環境ではOCRの挙動が違うため、1方式で読めなくても
+   別の前処理・分割モードで読めることがある。順番は「実績のある方式→追加方式」。 */
+const TRAIT_OCR_VARIANTS=[
+  {scale:3, crisp:false, psm:'7'},                    // 通常読み（従来方式）
+  {scale:2, crisp:true,  psm:'7'},                    // ぼかしなし拡大（従来の再読）
+  {scale:3, crisp:true,  psm:'7'},                    // ぼかしなし＋大きめ拡大
+  {scale:2, crisp:true,  psm:'7', bin:70},            // 二値化（文字と地を白黒に分離）
+  {scale:2, crisp:true,  psm:'7', whitelist:true},   // 辞典の文字だけに制限して読む
+  {scale:4, crisp:false, psm:'7'},                    // 大きめ拡大（通常スムージング）
+  {scale:2, crisp:true,  psm:'8'},                    // 単語モードで読む
+];
 
 /* 霊獣名（タグ先頭行の少し上にある名前バー）を二値化したOCR用キャンバスにする */
 function nameOcrCanvas(img, pillTop){
@@ -1638,8 +1734,55 @@ function nameOcrCanvas(img, pillTop){
   return c;
 }
 
-function addTraitRow(value){
+/* 候補パネル：タグの色グループの特性をボタンで並べ、タップで入力欄に入れる。
+   色タブで他の色にも切り替えられる（色判定が外れた場合の保険）。 */
+function buildCandPanel(item, input, panel, initialGroup){
+  let cur=(initialGroup && TRAIT_GROUPS[initialGroup]) ? initialGroup : 'red';
+  function render(){
+    panel.innerHTML='';
+    const note=document.createElement('p');
+    note.className='note candNote';
+    note.textContent='タグの色「'+TRAIT_GROUPS[cur].label+'」の特性です。タップで選べます。色が違うときは上の色を切り替えてね。';
+    panel.appendChild(note);
+    const tabs=document.createElement('div'); tabs.className='candTabs';
+    for(const key of Object.keys(TRAIT_GROUPS)){
+      const b=document.createElement('button');
+      b.type='button'; b.textContent=TRAIT_GROUPS[key].label;
+      if(key===cur) b.className='on';
+      b.onclick=()=>{ cur=key; render(); };
+      tabs.appendChild(b);
+    }
+    panel.appendChild(tabs);
+    const list=document.createElement('div'); list.className='candList';
+    const names=[...TRAIT_GROUPS[cur].names];
+    const curVal=input.value.trim();
+    /* 読みかけの文字列がある行では、辞典に近い候補を先頭に寄せる */
+    if(curVal) names.sort((a,b)=>snapDist(curVal,a)-snapDist(curVal,b));
+    for(const nm of names){
+      const b=document.createElement('button');
+      b.type='button'; b.textContent=nm;
+      b.onclick=()=>{ input.value=nm; panel.hidden=true; refreshTraitCand(item); };
+      list.appendChild(b);
+    }
+    panel.appendChild(list);
+  }
+  render();
+}
+/* 「候補から選ぶ」ボタンの表示制御：入力が辞典に一致していれば隠す */
+function refreshTraitCand(item){
+  const input=item.querySelector('.traitNameInput');
+  const toggle=item.querySelector('.candToggle');
+  const panel=item.querySelector('.candPanel');
+  if(!input || !toggle || !panel) return;
+  const hit=TRAIT_DICT[input.value.trim()]!==undefined;
+  toggle.hidden=hit;
+  if(hit) panel.hidden=true;
+}
+function addTraitRow(value, group){
   const wrap=$('traitInputs');
+  const item=document.createElement('div');
+  item.className='traitItem';
+  if(group) item.dataset.group=group;
   const row=document.createElement('div');
   row.className='traitRow';
   const input=document.createElement('input');
@@ -1647,13 +1790,26 @@ function addTraitRow(value){
   input.placeholder='特性の名前';
   const del=document.createElement('button');
   del.type='button'; del.textContent='消す';
-  del.onclick=()=>row.remove();
+  del.onclick=()=>item.remove();
   row.appendChild(input); row.appendChild(del);
-  wrap.appendChild(row);
+  const toggle=document.createElement('button');
+  toggle.type='button'; toggle.className='candToggle';
+  toggle.textContent='🔍 候補から選ぶ';
+  const panel=document.createElement('div');
+  panel.className='candPanel'; panel.hidden=true;
+  toggle.onclick=()=>{
+    if(panel.hidden){ buildCandPanel(item, input, panel, group); panel.hidden=false; }
+    else panel.hidden=true;
+  };
+  input.addEventListener('input', ()=>refreshTraitCand(item));
+  item.appendChild(row); item.appendChild(toggle); item.appendChild(panel);
+  wrap.appendChild(item);
+  refreshTraitCand(item);
 }
-function setTraitRows(list){
+function setTraitRows(list, groups){
   $('traitInputs').innerHTML='';
-  (list.length?list:['','','','','','']).forEach(v=>addTraitRow(v));
+  const vals=list.length?list:['','','','','',''];
+  vals.forEach((v,i)=>addTraitRow(v, groups?groups[i]:null));
 }
 
 async function scanBeast(){
@@ -1688,15 +1844,22 @@ async function scanBeast(){
     const nr=await worker.recognize(nameOcrCanvas(img, det.pillTop));
     const beastName=cleanOcrText(nr.data.text);
     if(beastName) $('beastName').value=beastName;
-    const traits=[];
+    const traits=[], groups=[];
     for(let i=0;i<det.boxes.length;i++){
       st.textContent='特性を読み取り中… '+(i+1)+'/'+det.boxes.length;
-      /* 1回で辞典に一致しなければ、ぼかしなし拡大でもう1回読む（画数の多い
-         漢字は、通常拡大のぼかしで潰れて読み落とすことがあるため）。
-         それでも一致しない場合は、辞典に一番近い読みを下書きとして残す。 */
+      /* 辞典に一致するまで、拡大・二値化・分割モードなどを変えて再読する
+         （実機と検証環境でOCRの挙動が違い、画数の多い漢字は方式によって
+         読めたり読めなかったりするため）。それでも一致しない場合は、
+         辞典に一番近い読みを下書きとして残す。 */
       let best='', bestD=Infinity;
-      for(const crisp of [false,true]){
-        const r=await worker.recognize(traitOcrCanvas(img, det.boxes[i], crisp));
+      for(let vi=0; vi<TRAIT_OCR_VARIANTS.length; vi++){
+        const v=TRAIT_OCR_VARIANTS[vi];
+        if(vi>0) st.textContent='特性を読み取り中… '+(i+1)+'/'+det.boxes.length+'（別の方式で再読中 '+vi+'）';
+        await worker.setParameters({
+          tessedit_pageseg_mode:v.psm,
+          tessedit_char_whitelist: v.whitelist ? TRAIT_WHITELIST : '',
+        });
+        const r=await worker.recognize(traitOcrCanvas(img, det.boxes[i], v));
         const t=snapTrait(cleanOcrText(r.data.text));
         if(TRAIT_DICT[t]!==undefined){ best=t; break; }
         if(t){
@@ -1707,13 +1870,16 @@ async function scanBeast(){
       }
       /* 読めなかった場合も空欄の行を残し、黙って件数を減らさない */
       traits.push(best);
+      groups.push(det.boxes[i].group||null);
     }
-    setTraitRows(traits);
-    const got=traits.filter(t=>t).length;
+    /* ワーカーは診断側と共用なので、パラメータを標準に戻しておく */
+    await worker.setParameters({tessedit_pageseg_mode:'7', tessedit_char_whitelist:''});
+    setTraitRows(traits, groups);
+    const got=traits.filter(t=>TRAIT_DICT[t]!==undefined).length;
     if(got===traits.length){
       st.textContent='読み取りました（特性'+traits.length+'件）。名前や特性が間違っていたら、上の欄で直してから「ショーケースを作る」を押してください。';
     }else{
-      st.textContent='読み取りました（特性'+got+'件）。'+traits.length+'件中'+(traits.length-got)+'件は読み取れず空欄にしました。お手数ですが空欄に手入力してください。名前や特性が間違っていたら、上の欄で直してから「ショーケースを作る」を押してください。';
+      st.textContent='読み取りました（特性'+got+'件）。'+traits.length+'件中'+(traits.length-got)+'件は辞典と一致しませんでした。その行の下の「🔍 候補から選ぶ」から、タグの色ごとにタップで選ぶか、手入力で直してください。';
     }
   }catch(e){
     st.textContent='読み取りでエラーが起きました。下の欄に手入力してカードを作ってください。';
