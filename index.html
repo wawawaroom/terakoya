@@ -847,8 +847,21 @@ async function scanOneImage(worker,img,fileName){
       const pitch=med(pitches), medH=med(pts.map(p=>p.hh)), ref=pts[0];
       const allIdx=Object.keys(merged).map(n=>names.indexOf(n)).filter(i=>i>=0);
       geom={first:Math.min(...allIdx),last:Math.max(...allIdx),pitch,medH,refIdx:ref.idx,refCy:ref.cy};
-      for(let idx=geom.first;idx<=geom.last;idx++){
+      /* 合成範囲は検出範囲の下側に2行だけ広げる。実機（Android）では
+         1枚目の末尾2行（破霊抵抗・破霊ダメ）が全パスで割り当てられず、
+         従来の合成範囲（lastまで）と救済範囲（last+1）では2行目に
+         届かず、両行とも空欄になった報告があるため。広げるのは、
+         推定位置がパネル内に収まる行だけにする（パネルの下にある
+         フッター等は対象にしない）。上側は総戦闘力ヘッダーに近いので
+         広げない（従来どおり救済フェーズの担当）。 */
+      const extLast=Math.min(names.length-1,geom.last+2);
+      const cropH=panel.h*(1600/panel.w);
+      for(let idx=geom.first;idx<=extLast;idx++){
         const name=names[idx];
+        if(idx>geom.last){
+          const cyEst=ref.cy+(idx-ref.idx)*pitch;
+          if(!(cyEst>0&&cyEst<cropH)) continue;
+        }
         if(!merged[name]){ merged[name]={e:[],m:[],bbox:null}; results[name]={}; missingSide[name]=['e','m']; }
         if(!merged[name].bbox){
           const cy=ref.cy+(idx-ref.idx)*pitch;
@@ -1026,13 +1039,15 @@ async function scanOneImage(worker,img,fileName){
      実機では環境差で、検出された並びの端の行（例：1枚目の最終行）が
      どのパスでも割り当てられず丸ごと欠けることがある。現在の合成は
      検出範囲の内側しか対象にしないため、その行は再読対象にもならない。
-     ここでは並びの続き（範囲の前後1行）まで含め、まだ空欄のセルだけを
-     推定位置から広めに切り出して読み直す。範囲外の行については、
+     ここでは並びの続き（上は1行、下は3行）まで含め、まだ空欄のセルだけを
+     推定位置から広めに切り出して読み直す。下側を3行まで広げるのは、
+     末尾2行が丸ごと欠けた実機報告（破霊抵抗・破霊ダメ）でも最後の行に
+     届くようにするため。範囲外の行については、
      切り出し内で項目名が一致した行の数字だけを採用し、ヘッダー行
      （総戦闘力など）の数字を誤って拾わないようにする。 */
   if(geom){
     const scale=panel.w/1600;
-    const lo=Math.max(0,geom.first-1), hi=Math.min(names.length-1,geom.last+1);
+    const lo=Math.max(0,geom.first-1), hi=Math.min(names.length-1,geom.last+3);
     for(let idx=lo;idx<=hi;idx++){
       const name=names[idx];
       const r=results[name];
@@ -1100,6 +1115,11 @@ async function scanOneImage(worker,img,fileName){
       }
     }
   }
+  /* 両側とも空の項目は結果に含めない。合成で作った範囲外の行
+     （この画像には写っていない項目）の空オブジェクトが残ると、
+     画像間マージで「先勝ち」の空箱が後続画像の実読値を
+     妨げるおそれがあるため。 */
+  for(const n of Object.keys(results)) if(results[n].e===undefined&&results[n].m===undefined) delete results[n];
   return results;
 }
 async function scanImages(){
