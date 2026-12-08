@@ -630,7 +630,22 @@ function vote(cands){
       break;
     }
   }
-  return {value,conflict:arr.length>1&&arr[1].score>=top.score*0.30,fixed,dotted:!!dotted,ratio:arr.length>1?arr[1].score/top.score:0,digits:top.digits,contested};
+  /* (c) 末尾桁落ち疑い：勝者の小数部が、別の小数点付き候補の小数部の
+     前方一致の延長になっている場合（324.2 対 324.29、201.2 対 201.29）。
+     小数部の最後の1桁は最も落ちやすいので、延長した読みが勝者の35%
+     以上の票を持つなら、勝者は桁落ちの可能性があるため空欄にする。 */
+  if(!contested){
+    const td=decOf(top);
+    if(td!==null&&td!==''){
+      for(const l of arr){
+        if(l===top) continue;
+        const ld=decOf(l);
+        if(ld===null||ld.length<=td.length) continue;
+        if(l.digits.length>top.digits.length&&l.digits.startsWith(top.digits)&&ld.startsWith(td)&&l.score>=top.score*0.35){ contested=true; break; }
+      }
+    }
+  }
+  return {value,conflict:arr.length>1&&arr[1].score>=top.score*0.30,fixed,dotted:!!dotted,ratio:arr.length>1?arr[1].score/top.score:0,digits:top.digits,contested,support:top.items.length};
 }
 /* 妥当性ガード：冷却短縮は小さい％値（実測では最大でも25程度）なので、
    小数点のない3桁の読み（18.1→181）は小数点落ちとみなして採用しない。
@@ -672,14 +687,21 @@ async function scanOneImage(worker,img,fileName){
   });
   const results={};
   const missingSide={}; const conflictSet=new Set();
+  /* 読みが割れた（contested）セルの勝者を記録しておく。救済フェーズは
+     この勝者を「別の切り出しでも同じ値が読めた場合にだけ」確定してよく、
+     負けた側の値で上書き（覆す）ことは絶対にしない。 */
+  const contestedBlank={};
   for(const [name,cell] of Object.entries(merged)){
     results[name]={};
     const pv={};
     for(const side of ['e','m']){
       const v=vote(cell[side]); pv[side]=v;
-      if(!acceptVal(name,v)||(v&&v.contested)){ (missingSide[name] ||= []).push(side); if(v) $('raw').value+=(v.contested?'読みが割れているため採用しませんでした: ':'不自然な読みを採用しませんでした: ')+name+' '+side+' = '+v.value+'\n'; continue; }
+      if(!acceptVal(name,v)||(v&&v.contested)){ (missingSide[name] ||= []).push(side); if(v&&v.contested) (contestedBlank[name] ||= new Map()).set(side,v.value); if(v) $('raw').value+=(v.contested?'読みが割れているため採用しませんでした: ':'不自然な読みを採用しませんでした: ')+name+' '+side+' = '+v.value+'\n'; continue; }
       results[name][side]=v.value;
-      if(v.conflict||v.fixed) conflictSet.add(name);
+      /* 支持する読みが2件以下の勝者はもろい。全パスが同じ字形の混同を
+         共有すると誤読が全会一致で通ってしまう（359.91→350.91）ため、
+         多様な切り出しの行再読に回して証拠を増やす。 */
+      if(v.conflict||v.fixed||v.support<=2) conflictSet.add(name);
     }
     /* 行内の左右の桁数の差：同じステータスの相手/味方なので桁数は
        ほぼ揃う。片側だけ2桁以上短い勝者は、全パスが断片で一致して
@@ -777,7 +799,9 @@ async function scanOneImage(worker,img,fileName){
       /* 色分離の2回目：4倍・数字ホワイトリストなし。3倍＋ホワイトリスト
          では環境によって分離文字が崩れて読めないことがある一方、
          4倍の通常読みでは小数点で割れた形（"395. 48"）で読めるため、
-         sepValue でつなぎ直して候補に加える。 */
+         sepValue でつなぎ直して候補に加える。
+         ※同じ値が2回読めた場合に1件分へ統合する案は検証で悪化した
+         （正しい値側の証拠まで弱くなった）ため採用していない。 */
       const sep4=drawRegion(img,rect,panel.w*4);
       const sctx4=sep4.getContext('2d'); sctx4.drawImage(sep,0,0,sep4.width,sep4.height);
       await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
@@ -828,6 +852,7 @@ async function scanOneImage(worker,img,fileName){
     await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
     for(const side of ['e','m']){
       const v=vote(cell[side]);
+      if(v&&v.contested) (contestedBlank[name] ||= new Map()).set(side,v.value);
       if(acceptVal(name,v)&&!v.contested) results[name][side]=v.value;
       else if(v) delete results[name][side]; /* 割れた読みは誤値防止のため空欄に戻す */
     }
@@ -866,10 +891,21 @@ async function scanOneImage(worker,img,fileName){
       await worker.setParameters({tessedit_pageseg_mode:'6'});
       for(const cnv of [wideC,wideB]){
         const rr=await worker.recognize(cnv);
+        /* 総戦闘力のヘッダー行は絶対に拾わない。実機（Safari）では
+           ラベルと数字が別の行に分かれて読まれることがあり、「戦闘」を
+           含む行だけを除いても数字だけの行が残ってしまった
+           （32.43兆→「82.48」、22.74兆→「274」が破霊ダメとして採用された）。
+           そこで、ヘッダーと読めた行（空白を除いて「戦闘」を含む行、
+           または「兆」を含む行）の縦位置の帯を記録し、同じ帯にある行は
+           数字だけの行も含めてすべて除外する。 */
+        const headerYs=[];
+        for(const line of rr.data.lines||[]){ const t=(line.text||'').replace(/\s/g,''); if(/戦闘/.test(t)||t.includes('兆')) headerYs.push((line.bbox.y0+line.bbox.y1)/2); }
+        const nearHeader=bbox=>{ const cy=(bbox.y0+bbox.y1)/2, hh=Math.max(1,bbox.y1-bbox.y0); return headerYs.some(hy=>Math.abs(cy-hy)<=hh*0.75); };
         let bestLine=null,bestDist=Infinity,nameMatched=false;
         for(const line of rr.data.lines||[]){
           if(!line.words) continue;
-          if(/戦闘/.test(line.text)) continue; /* 総戦闘力の行は絶対に拾わない */
+          if(/戦闘/.test((line.text||'').replace(/\s/g,''))) continue; /* 総戦闘力の行は絶対に拾わない */
+          if(nearHeader(line.bbox)) continue; /* 分かれて読まれたヘッダーの数字も拾わない */
           const {nameText,cands}=lineCandidates(line,cnv.width);
           if(!cands.e.length&&!cands.m.length) continue;
           const bn=bestName(nameText);
@@ -889,6 +925,12 @@ async function scanOneImage(worker,img,fileName){
       for(const side of ['e','m']){
         if(results[name]&&results[name][side]!==undefined) continue;
         const v=vote(cell[side]);
+        /* 読みが割れて空欄にしたセルは、救済の読みが「割れた時の勝者と
+           同じ値」を独立に確認した場合だけ確定する。負けた側の値で
+           覆すことはしない（199.66で割れたセルに救済が190.66を入れた
+           実例があるため）。 */
+        const cw=contestedBlank[name]?contestedBlank[name].get(side):undefined;
+        if(cw!==undefined&&(!v||v.value!==cw)) continue;
         if(acceptVal(name,v)&&!v.contested){ if(!results[name]) results[name]={}; results[name][side]=v.value; $('raw').value+='救済で読み取りました: '+name+' '+side+' = '+v.value+'\n'; }
       }
     }
