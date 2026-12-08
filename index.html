@@ -163,6 +163,7 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <button id="readButton" class="primary" onclick="scanImages()">画像を読み取る</button>
 <p id="status" aria-live="polite"></p>
 <p class="note">画像は端末内で処理します。文字認識プログラムと辞書の取得にはインターネット接続が必要です。</p>
+<p class="note">うまく読み込めないときは、スクショを1枚ずつ選んで試してみてね。1枚目が入ったあと、続けて2枚目を選べば大丈夫だよ。</p>
 <details>
 <summary>読み取った文字を確認</summary>
 <textarea id="raw" rows="8" readonly></textarea>
@@ -444,6 +445,27 @@ function loadImage(file){
     img.src=url;
   });
 }
+/* 大きなキャンバスは使い終わったら明示的に解放する。モバイルでは
+   キャンバスの裏側バッファが積み重なるとメモリ不足で読み取りが
+   止まることがあるため（2枚同時選択でだけ失敗する報告への対策）。 */
+function releaseCanvas(c){ if(c){ try{ c.width=0; c.height=0; }catch(e){} } }
+/* 読み取り用に画像を縮小する。パネル切り出しは幅1600px前提の設計
+   なので、長辺2000pxあれば切り出しの元として十分で、それより大きい
+   原寸はモバイルのメモリを圧迫するだけになる。縮小した場合は
+   キャンバスを返し、以降の座標系は縮小後の寸法で一貫させる。
+   2000px以下の画像はそのまま返す。 */
+function shrinkForScan(img){
+  const MAXL=2000;
+  const longSide=Math.max(img.width,img.height);
+  if(longSide<=MAXL) return img;
+  const s=MAXL/longSide;
+  const c=document.createElement('canvas');
+  c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='white'; ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(img,0,0,c.width,c.height);
+  return c;
+}
 function drawRegion(img,rect,outW){
   const scale=outW/rect.w;
   const c=document.createElement('canvas');
@@ -459,6 +481,7 @@ function detectPanel(img){
   const c=document.createElement('canvas'); c.width=W; c.height=H;
   const ctx=c.getContext('2d'); ctx.drawImage(img,0,0,W,H);
   let px; try{ px=ctx.getImageData(0,0,W,H).data; }catch(e){ return null; }
+  releaseCanvas(c);
   const bright=(x,y)=>{ const i=(y*W+x)*4; return px[i]>200&&px[i+1]>200&&px[i+2]>195; };
   const fr=[]; 
   for(let y=0;y<H;y++){ let n=0; for(let x=0;x<W;x++) if(bright(x,y)) n++; fr.push(n/W); }
@@ -761,6 +784,9 @@ async function scanOneImage(worker,img,fileName){
     $('raw').value+='--- '+fileName+' ---\n'+(r.data.text||'')+'\n';
     rowsList.push(parsePass(r.data,cnv.width));
   }
+  /* パネル全体の3パスが終われば全体キャンバスは不要（以降の再読は
+     元画像から行単位で切り出す）。早めに解放してメモリを空ける。 */
+  for(const cnv of [colorC,binC,altC]) releaseCanvas(cnv);
   const merged={};
   rowsList.forEach((rows,pi)=>{
     for(const [name,r] of Object.entries(rows)){
@@ -893,9 +919,11 @@ async function scanOneImage(worker,img,fileName){
     const rect={x:panel.x,y:Math.max(0,Math.round(panel.y+y0-chh*0.3)),w:panel.w,h:Math.round(chh*1.6)};
     if(rect.h<10) continue;
     const rowC=drawRegion(img,rect,panel.w*3);
-    const rowB=binarizeCanvas(drawRegion(img,rect,panel.w));
+    const rowSrc=drawRegion(img,rect,panel.w);
+    const rowB=binarizeCanvas(rowSrc); releaseCanvas(rowSrc);
     const rowB3=drawRegion(img,rect,panel.w*3);
     const ctx=rowB3.getContext('2d'); ctx.drawImage(rowB,0,0,rowB3.width,rowB3.height);
+    releaseCanvas(rowB);
     await worker.setParameters({tessedit_pageseg_mode:'7'});
     for(const cnv of [rowC,rowB3]){
       const r=await worker.recognize(cnv);
@@ -921,10 +949,12 @@ async function scanOneImage(worker,img,fileName){
     }
     await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.%'});
     for(const [side,mode] of [['e','red'],['m','blue']]){
-      const sep=colorFilterCanvas(drawRegion(img,rect,panel.w),mode);
+      const sepSrc=drawRegion(img,rect,panel.w);
+      const sep=colorFilterCanvas(sepSrc,mode); releaseCanvas(sepSrc);
       const sep3=drawRegion(img,rect,panel.w*3);
       const sctx=sep3.getContext('2d'); sctx.drawImage(sep,0,0,sep3.width,sep3.height);
       const r=await worker.recognize(sep3);
+      releaseCanvas(sep3);
       /* 抽出は sepValue に任せる（小数部3桁以上の誤読は不採用、
          小数点で割れた読み "395. 48" はつなぎ直す） */
       const sv=sepValue(r.data.text);
@@ -941,8 +971,10 @@ async function scanOneImage(worker,img,fileName){
          （正しい値側の証拠まで弱くなった）ため採用していない。 */
       const sep4=drawRegion(img,rect,panel.w*4);
       const sctx4=sep4.getContext('2d'); sctx4.drawImage(sep,0,0,sep4.width,sep4.height);
+      releaseCanvas(sep);
       await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
       const r4=await worker.recognize(sep4);
+      releaseCanvas(sep4);
       const sv4=sepValue(r4.data.text);
       if(sv4){
         const v=parseFloat(sv4);
@@ -961,9 +993,11 @@ async function scanOneImage(worker,img,fileName){
       if(needExtra){
         await worker.setParameters({tessedit_pageseg_mode:'7'});
         const gray4=drawRegion(img,rect,panel.w*4);
-        const binS=binarizeCanvas(drawRegion(img,rect,panel.w),160);
+        const binSrc=drawRegion(img,rect,panel.w);
+        const binS=binarizeCanvas(binSrc,160); releaseCanvas(binSrc);
         const bin4=drawRegion(img,rect,panel.w*4);
         const bctx4=bin4.getContext('2d'); bctx4.drawImage(binS,0,0,bin4.width,bin4.height);
+        releaseCanvas(binS);
         for(const cnv of [gray4,bin4]){
           const r=await worker.recognize(cnv);
           $('raw').value+='追加再読 '+name+': '+(r.data.text||'').trim()+'\n';
@@ -984,6 +1018,7 @@ async function scanOneImage(worker,img,fileName){
             if(ltoks.length>=2){ cell.e.push(ltoks[0]); cell.m.push(ltoks[1]); }
           }
         }
+        releaseCanvas(gray4); releaseCanvas(bin4);
       }
     }
     await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
@@ -1036,6 +1071,9 @@ async function scanOneImage(worker,img,fileName){
       if(acceptVal(name,v)&&(!v.contested||exempt)) results[name][side]=v.value;
       else if(v) delete results[name][side]; /* 割れた読みは誤値防止のため空欄に戻す */
     }
+    /* この行の再読用キャンバスは行ごとに解放する（最大16行分が
+       積み重なるとモバイルでメモリを圧迫するため） */
+    releaseCanvas(rowC); releaseCanvas(rowB3);
   }
   /* 救済フェーズ（最後の保険・追加のみで、確定した値は絶対に上書きしない）:
      実機では環境差で、検出された並びの端の行（例：1枚目の最終行）が
@@ -1079,7 +1117,10 @@ async function scanOneImage(worker,img,fileName){
         if(rect.h<10) return;
         const wideC=drawRegion(img,rect,panel.w*3);
         const wideB=drawRegion(img,rect,panel.w*3);
-        const bctx=wideB.getContext('2d'); bctx.drawImage(binarizeCanvas(drawRegion(img,rect,panel.w)),0,0,wideB.width,wideB.height);
+        const binSrcR=drawRegion(img,rect,panel.w);
+        const binR=binarizeCanvas(binSrcR); releaseCanvas(binSrcR);
+        const bctx=wideB.getContext('2d'); bctx.drawImage(binR,0,0,wideB.width,wideB.height);
+        releaseCanvas(binR);
         const cell={e:[],m:[]};
         await worker.setParameters({tessedit_pageseg_mode:'6'});
         for(const cnv of [wideC,wideB]){
@@ -1140,15 +1181,19 @@ async function scanOneImage(worker,img,fileName){
           if(!sepBlank.has(name+'|'+side)) continue;
           const cw=contestedBlank[name]?contestedBlank[name].get(side):undefined;
           if(cw===undefined) continue;
-          const sepBase=colorFilterCanvas(drawRegion(img,rect,panel.w),side==='e'?'red':'blue');
+          const sepSrcR=drawRegion(img,rect,panel.w);
+          const sepBase=colorFilterCanvas(sepSrcR,side==='e'?'red':'blue'); releaseCanvas(sepSrcR);
           const sep3=drawRegion(img,rect,panel.w*3);
           sep3.getContext('2d').drawImage(sepBase,0,0,sep3.width,sep3.height);
           const r3=await worker.recognize(sep3);
+          releaseCanvas(sep3);
           const sv3=sepValue(r3.data.text);
           await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
           const sep4=drawRegion(img,rect,panel.w*4);
           sep4.getContext('2d').drawImage(sepBase,0,0,sep4.width,sep4.height);
+          releaseCanvas(sepBase);
           const r4=await worker.recognize(sep4);
+          releaseCanvas(sep4);
           const sv4=sepValue(r4.data.text);
           $('raw').value+='救済色分離 '+name+' '+side+': '+(r3.data.text||'').trim()+' / '+(r4.data.text||'').trim()+'\n';
           if(sv3&&sv4&&parseFloat(sv3)===cw&&parseFloat(sv4)===cw){
@@ -1170,6 +1215,7 @@ async function scanOneImage(worker,img,fileName){
           if(cw!==undefined&&(!v||v.value!==cw)) continue;
           if(acceptVal(name,v)&&!v.contested){ if(!results[name]) results[name]={}; results[name][side]=v.value; $('raw').value+='救済で読み取りました: '+name+' '+side+' = '+v.value+'\n'; }
         }
+        releaseCanvas(wideC); releaseCanvas(wideB);
       };
       await tryRescue({x:panel.x,y:Math.max(0,Math.round(panel.y+cy*scale-chh*1.1)),w:panel.w,h:Math.round(chh*2.2)});
       /* 最下行の保険: 広い切り出し（行高の2.2倍）は、最終行のすぐ下にある
@@ -1200,32 +1246,62 @@ async function scanImages(){
   if(keep){ $('raw').value=''; } else { clearRows(); }
   try{
     $('status').textContent='文字認識を準備しています…';
-    const worker=await getWorker(p=>{ $('status').textContent='画像を読み取り中 '+p+'％'; });
+    const onProg=p=>{ $('status').textContent='画像を読み取り中 '+p+'％'; };
+    let worker=await getWorker(onProg);
     let total=0;
+    /* 失敗は画像単位で閉じ込める。1枚の失敗（モバイルでのメモリ不足
+       など）で他の枚の結果まで失われないようにし、失敗した枚だけを
+       案内する。失敗時はワーカーが壊れている可能性があるため、
+       作り直してから次の枚へ進む（通常時は作り直さない。生成には
+       辞書の読み込みが伴い、毎回やると遅くなるため）。 */
+    const failedNames=[];
     for(let fi=0;fi<files.length;fi++){
+      const fname=files[fi].name||('画像'+(fi+1));
       $('status').textContent='読み取り中 '+(fi+1)+'/'+files.length+'枚目…';
-      const img=await loadImage(files[fi]);
-      const res=await scanOneImage(worker,img,files[fi].name||('画像'+(fi+1)));
-      for(const [name,v] of Object.entries(res)){
-        const i=names.indexOf(name); if(i<0) continue;
-        for(const side of ['e','m']){
-          if(v[side]===undefined) continue;
-          const el=$(side+i);
-          if(el.value===''){ el.value=v[side]; total++; }
-          else if(Number(el.value)!==v[side]){
-            $('raw').value+='重複 '+name+' '+side+': 先に読めた値 '+el.value+' を優先（別の読み '+v[side]+'）\n';
+      try{
+        const img=shrinkForScan(await loadImage(files[fi]));
+        let res;
+        try{ res=await scanOneImage(worker,img,fname); }
+        finally{ if(img&&img.tagName==='CANVAS') releaseCanvas(img); }
+        for(const [name,v] of Object.entries(res)){
+          const i=names.indexOf(name); if(i<0) continue;
+          for(const side of ['e','m']){
+            if(v[side]===undefined) continue;
+            const el=$(side+i);
+            if(el.value===''){ el.value=v[side]; total++; }
+            else if(Number(el.value)!==v[side]){
+              $('raw').value+='重複 '+name+' '+side+': 先に読めた値 '+el.value+' を優先（別の読み '+v[side]+'）\n';
+            }
+          }
+        }
+      }catch(e){
+        failedNames.push(fname);
+        $('raw').value+='読み取れなかった画像: '+fname+'\n';
+        try{ if(ocrWorker) await ocrWorker.terminate(); }catch(_){ }
+        ocrWorker=null;
+        if(fi<files.length-1){
+          try{ worker=await getWorker(onProg); }
+          catch(_){
+            for(let fj=fi+1;fj<files.length;fj++) failedNames.push(files[fj].name||('画像'+(fj+1)));
+            break;
           }
         }
       }
     }
+    if(failedNames.length===files.length) throw new Error('all images failed');
     invalidate();
     scanDone=true;
     const miss=refreshMissing();
+    let msg;
     if(miss.length){
-      $('status').textContent='数値を'+total+'個読み取りました。読み取れなかった項目が'+miss.length+'件あります。下のお知らせを確認してください。';
+      msg='数値を'+total+'個読み取りました。読み取れなかった項目が'+miss.length+'件あります。下のお知らせを確認してください。';
     }else{
-      $('status').textContent='数値を'+total+'個読み取りました。画像と照合し、空欄や誤認識を修正してください。';
+      msg='数値を'+total+'個読み取りました。画像と照合し、空欄や誤認識を修正してください。';
     }
+    if(failedNames.length){
+      msg+=' 読み取れなかった画像があります（'+failedNames.join('、')+'）。その画像だけを選び直して、もう一度「画像を読み取る」を押してください。';
+    }
+    $('status').textContent=msg;
   }catch(e){
     $('status').textContent='読み取りに失敗しました。手入力でも診断できます。';
   }finally{
