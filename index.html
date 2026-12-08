@@ -5,75 +5,82 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>聖霊伝説 寺子屋</title>
 <style>
+/* ===== 寺子屋 作り直し版デザイン =====
+   モバイルファースト / パステル + リクガメ🍀モチーフ
+   緑をメイン、紫はサブアクセント。数字の読みやすさ最優先。 */
+:root{
+  --bg:#faf6ee; --ink:#43513f; --accent:#5f9e6e; --accent-deep:#3e7d4e;
+  --purple:#80609e; --card:#ffffff; --line:#dcead9; --soft-green:#e3efdf;
+  --soft-blue:#e1eef9; --soft-pink:#fbe3e9; --soft-yellow:#f9edcf;
+  --enemy:#b85e6c; --ally:#487ca8;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#faf6ee;color:#51445e;font-family:system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif}
 main{max-width:650px;margin:auto;padding:16px}
-header,footer{text-align:center;padding:24px 0}
-h1,h2{color:#80609e}
-h1{font-size:28px}
-h2{font-size:21px}
+header{text-align:center;padding:28px 0 18px}
+header .motif{font-size:46px;line-height:1.2}
+h1{font-size:28px;color:var(--accent-deep);margin:6px 0}
+h2{font-size:21px;color:var(--accent-deep)}
+h3{color:var(--accent-deep)}
 p{line-height:1.8}
+.leaf{color:var(--accent)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid #ded3e5;border-radius:14px;padding:12px;background:#eee3f8}
-.tile{min-height:115px;width:100%;font-weight:bold}
-.emoji{display:block;font-size:30px;margin-bottom:8px}
-small{display:block;font-size:12px;line-height:1.7;font-weight:normal}
-.panel{background:white;border:1px solid #e5d8f2;border-radius:20px;padding:16px;margin-top:14px}
+button{cursor:pointer;border:1px solid var(--line);border-radius:16px;padding:14px;background:#eef6ec;min-height:52px;font-size:16px}
+button:active{transform:scale(.98)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:bold;width:100%}
+button:disabled{opacity:.55}
+.tile{min-height:118px;width:100%;font-weight:bold;font-size:17px;border-radius:20px;box-shadow:0 2px 6px rgba(95,158,110,.15)}
+.tile .emoji{display:block;font-size:32px;margin-bottom:8px}
+.tile small{display:block;font-size:12px;line-height:1.7;font-weight:normal;margin-top:4px}
+.tile-main{grid-column:span 2;background:var(--soft-green)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:14px;box-shadow:0 2px 8px rgba(95,158,110,.08)}
 [hidden]{display:none!important}
 label{display:block;font-size:14px;font-weight:bold;margin-top:12px}
-input[type=number],select,textarea{width:100%;min-width:0;border:1px solid #dbcce9;background:#fcf9ff;padding:10px;border-radius:10px;font-size:17px}
-input[type=file]{max-width:100%;margin:12px 0}
-.result{background:#eee3f8;border-radius:16px;padding:16px;text-align:center;margin-top:16px}
-.big{font-size:32px;font-weight:bold;color:#80609e}
-.note{font-size:12px;color:#71667b}
+input[type=number],select,textarea{width:100%;min-width:0;border:1px solid #cfe0cb;background:#fbfefb;padding:12px;border-radius:12px;font-size:17px}
+input[type=file]{max-width:100%;margin:12px 0;font-size:16px}
+.result{background:var(--soft-green);border-radius:16px;padding:16px;text-align:center;margin-top:16px}
+.big{font-size:32px;font-weight:bold;color:var(--accent-deep)}
+.note{font-size:12px;color:#71667b;line-height:1.7}
 table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{padding:8px 3px;border-bottom:1px solid #eee3f8;text-align:center}
-td:first-child{text-align:left}
+td,th{padding:8px 3px;border-bottom:1px solid #e6f0e3;text-align:center}
+td:first-child{text-align:left;white-space:nowrap}
 td input{padding:6px!important;font-size:15px!important}
-.blue{color:#487ca8}
-.red{color:#b85e6c}
-footer{font-size:12px}
+.blue{color:var(--ally)} .red{color:var(--enemy)}
+.advice{background:#f4faf1;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:14px}
+.advice li{margin:10px 0;line-height:1.7}
+.advice .prio{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;font-size:11px;padding:2px 8px;margin-right:6px;vertical-align:2px}
+.strengths{background:var(--soft-green);border-radius:16px;padding:16px;margin-top:14px}
+.candidates{background:var(--soft-pink);border-radius:16px;padding:16px;margin-top:14px}
+#missingNotice{background:#fff0f2;border:2px solid #d9536a;border-radius:16px;padding:14px 16px;margin-top:14px}
+#missingNotice .mtitle{font-weight:bold;color:#b03a4e;margin:0 0 6px}
+#missingNotice p{margin:6px 0}
+td input.missing{border:2px solid #d9536a!important;background:#fff0f2!important}
+td.missing-name{color:#b03a4e;font-weight:bold}
+.blankWarn{background:#fff0f2;border:1px solid #d9536a;border-radius:16px;padding:12px 16px;margin-top:14px}
+footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 </style>
 </head>
 <body>
 <main>
 <header>
-<div style="font-size:42px">🐈🌷🐾</div>
+<div class="motif">🐢🍀</div>
 <h1>聖霊伝説 寺子屋</h1>
 <p>みんなで学んで強くなろう ♡</p>
 </header>
 
 <nav id="home" class="grid">
-<button class="tile" style="background:#e3efdf;grid-column:span 2" onclick="show('scan')">
+<button class="tile tile-main" onclick="show('scan')">
 <span class="emoji">📸</span>
 スクショ一括診断
-<small>試作版・攻撃と防御を双方向比較</small>
+<small>スクショをまとめて選ぶだけ・攻撃と防御を双方向比較</small>
 </button>
-<button class="tile" onclick="show('calc')">
+<button class="tile" style="background:#eef6ec" onclick="show('calc')">
 <span class="emoji">🧮</span>ステータス計算機
 <small>7種類の計算機</small>
 </button>
-<button class="tile" style="background:#e1eef9" onclick="show('dictionary')">
+<button class="tile" style="background:var(--soft-blue)" onclick="show('dictionary')">
 <span class="emoji">📚</span>ステータス辞典
-</button>
-<button class="tile" style="background:#fbe3e9" onclick="soon('職業別攻略')">
-<span class="emoji">⚔️</span>職業別攻略<small>準備中</small>
-</button>
-<button class="tile" style="background:#f7e7ef" onclick="soon('式神情報')">
-<span class="emoji">🌸</span>式神情報<small>準備中</small>
-</button>
-<button class="tile" style="background:#e1eef9" onclick="soon('霊獣情報')">
-<span class="emoji">🐉</span>霊獣情報<small>準備中</small>
-</button>
-<button class="tile" style="background:#f9edcf" onclick="soon('育成優先度')">
-<span class="emoji">💎</span>育成優先度<small>準備中</small>
-</button>
-<button class="tile" style="background:#e3efdf" onclick="soon('検証データ')">
-<span class="emoji">📊</span>検証データ<small>準備中</small>
-</button>
-<button class="tile" style="background:#f8e5d7" onclick="soon('イベント情報')">
-<span class="emoji">📅</span>イベント情報<small>準備中</small>
 </button>
 </nav>
 
@@ -96,9 +103,9 @@ footer{font-size:12px}
 <section id="scan" class="panel" hidden>
 <button onclick="show('home')">← トップに戻る</button>
 <h2>📸 スクショ一括診断</h2>
-<p>属性比較画面のスクショを複数枚選択してください。左列が相手、右列が味方の画像に対応しています。</p>
+<p>属性比較画面のスクショを、まとめて全部選んでください。上・下などの指定はいりません。重なっている項目は自動で1つにまとめます。</p>
 <input id="files" type="file" accept="image/*" multiple>
-<button id="readButton" onclick="scanImages()">画像を読み取る</button>
+<button id="readButton" class="primary" onclick="scanImages()">画像を読み取る</button>
 <p id="status" aria-live="polite"></p>
 <p class="note">画像は端末内で処理します。文字認識プログラムと辞書の取得にはインターネット接続が必要です。</p>
 <details>
@@ -106,6 +113,13 @@ footer{font-size:12px}
 <textarea id="raw" rows="8" readonly></textarea>
 </details>
 <h3>読み取り結果・数値修正</h3>
+<div id="missingNotice" hidden>
+<p class="mtitle">⚠️ 読み取れなかった項目があります</p>
+<p id="missingList"></p>
+<p>切れて見えないから、スクショを上げ直すか手入力してください</p>
+<button type="button" onclick="reselectImages()">📸 スクショを選び直す</button>
+<p class="note">選び直したら「画像を読み取る」を押してください。今入っている数値は消えず、空欄だけを読み直します。手入力せずに診断することもできます。その項目は「未判定」として扱います。</p>
+</div>
 <p class="note">誤認識や空欄を確認して修正してください。防御貫通とブロックは万単位で入力します。</p>
 <button onclick="clearRows()">数値をクリア</button>
 <table>
@@ -120,7 +134,7 @@ footer{font-size:12px}
 <input type="checkbox" id="confirmed" onchange="diagnose()">
 数値を確認しました
 </label>
-<button onclick="diagnose()">一括診断する</button>
+<button class="primary" onclick="diagnose()">一括診断する</button>
 <div id="diagnosis"></div>
 </section>
 
@@ -145,116 +159,105 @@ footer{font-size:12px}
 <h3>⚡ 急速</h3>
 <p>急速は通常攻撃の手数やエネルギー回復速度などに関係するステータスです。計算機は基本毎秒1.5回、急速100％で毎秒0.6回増加する仮説に基づく試算です。</p>
 
-<h3>🌷 注意事項</h3>
+<h3>🍀 注意事項</h3>
 <p>騎乗・衣装・神器など、ステータスに表示されない戦闘効果もあります。数値だけで勝敗を判断することはできません。</p>
 </section>
 
-<section id="pending" class="panel" hidden>
-<button onclick="show('home')">← トップに戻る</button>
-<h2 id="pendingTitle"></h2>
-<p>🐾 ただいま準備中です。</p>
-</section>
-
 <footer>
-🐾 wawawaroom ・ 寺子屋 🐾
+🐢 wawawaroom ・ 寺子屋 🍀
 <br>非公式攻略サイト
 </footer>
 </main>
 
 <script>
+'use strict';
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n.toFixed(2)).toLocaleString('ja-JP');
 const clamp=(n,max)=>Math.min(max,Math.max(0,n));
 
 function show(id){
-['home','calc','scan','dictionary','pending'].forEach(k=>$(k).hidden=k!==id);
-window.scrollTo(0,0);
+  ['home','calc','scan','dictionary'].forEach(k=>$(k).hidden=k!==id);
+  window.scrollTo(0,0);
 }
 
-function soon(s){
-$('pendingTitle').textContent=s;
-show('pending');
-}
-
+/* ================= ステータス計算機 ================= */
 function field(id,label,value){
-return '<label for="'+id+'">'+label+'</label><input type="number" min="0" step="0.01" id="'+id+'" value="'+value+'" oninput="calculate()">';
+  return '<label for="'+id+'">'+label+'</label><input type="number" min="0" step="0.01" id="'+id+'" value="'+value+'" oninput="calculate()">';
 }
-
 function build(){
-const k=$('kind').value;
-let h='';
-if(k==='守護'||k==='回避'){
-h=field('a','自身の'+k+'（％）',130)+field('b','相手の'+k+'無視（％）',30);
-}else if(k==='冷却短縮'){
-h=field('a','主動スキル冷却時間（秒）',30)+field('b','受動スキル持続時間（秒）',25)+field('c','現在の冷却短縮（％）',20);
-}else if(k==='急速'){
-h=field('a','急速（％）',100)+field('b','戦闘時間（秒）',30)+field('c','相手の有効回避率（％）',50);
-}else{
-h=field('a','自身の'+k,230)+field('b','相手の'+k+'抵抗',200)+field('c','自身の'+k+'ダメ',280)+field('d','相手の'+k+'ブロック',250);
+  const k=$('kind').value;
+  let h='';
+  if(k==='守護'||k==='回避'){
+    h=field('a','自身の'+k+'（％）',130)+field('b','相手の'+k+'無視（％）',30);
+  }else if(k==='冷却短縮'){
+    h=field('a','主動スキル冷却時間（秒）',30)+field('b','受動スキル持続時間（秒）',25)+field('c','現在の冷却短縮（％）',20);
+  }else if(k==='急速'){
+    h=field('a','急速（％）',100)+field('b','戦闘時間（秒）',30)+field('c','相手の有効回避率（％）',50);
+  }else{
+    h=field('a','自身の'+k,230)+field('b','相手の'+k+'抵抗',200)+field('c','自身の'+k+'ダメ',280)+field('d','相手の'+k+'ブロック',250);
+  }
+  $('fields').innerHTML=h;
+  calculate();
 }
-$('fields').innerHTML=h;
-calculate();
-}
-
 function num(id){
-const e=$(id);
-if(!e||e.value.trim()==='')return null;
-const n=Number(e.value);
-return Number.isFinite(n)&&n>=0?n:null;
+  const e=$(id);
+  if(!e||e.value.trim()==='')return null;
+  const n=Number(e.value);
+  return Number.isFinite(n)&&n>=0?n:null;
 }
-
 function calculate(){
-const k=$('kind').value;
-const a=num('a'),b=num('b'),c=num('c'),d=num('d');
-let h='';
-if(a===null||b===null){
-$('calcResult').textContent='数値を入力してください';
-return;
-}
-if(k==='守護'||k==='回避'){
-const cap=k==='守護'?90:70;
-const r=clamp(a-b,cap);
-h='有効'+k+(k==='守護'?'値の上限':'率')+'<div class="big">'+fmt(r)+'％</div>';
-h+='上限に必要な'+k+'：'+fmt(b+cap)+'％';
-h+='<p>'+(r===cap?'🎉 上限に到達！':'あと '+fmt(b+cap-a)+'ポイント必要')+'</p>';
-if(k==='守護')h+='<small>HPによる軽減効果の変動は未計算です。</small>';
-}else if(k==='冷却短縮'){
-if(a===0||b===0||c===null){
-$('calcResult').textContent='正しい数値を入力してください';
-return;
-}
-const need=Math.max(0,(a/b-1)*100);
-const actual=a/(1+c/100);
-h='必要な冷却短縮<div class="big">'+fmt(Math.ceil(need*100-1e-9)/100)+'％</div>';
-h+='実質冷却時間：'+fmt(actual)+'秒';
-h+='<p>'+(actual<=b+1e-9?'🎉 計算上ループ可能':'あと '+fmt(need-c)+'ポイント必要')+'</p>';
-h+='<small>効果が途切れる時間：約'+fmt(Math.max(0,actual-b))+'秒。発動遅延は考慮していません。</small>';
-}else if(k==='急速'){
-if(c===null||c>70){
-$('calcResult').textContent='回避率は0～70％で入力してください';
-return;
-}
-const r=1.5+a*.006,n=r*b;
-h='通常攻撃回数（試算）<div class="big">約'+fmt(n)+'回</div>';
-h+='毎秒：'+fmt(r)+'回';
-h+='<p>命中期待回数：'+fmt(n*(1-c/100))+'回</p>';
-h+='急速0％との差：＋'+fmt(a*.4)+'％';
-h+='<small>基本1.5回/秒と仮定。正式な仕様・上限は未確認。</small>';
-}else{
-if(c===null||d===null){
-$('calcResult').textContent='全項目を入力してください';
-return;
-}
-const x=a-b,y=c-d;
-h='発生系の差<div class="big">'+fmt(x)+'</div>';
-h+=x>0?'発生条件クリア':'発生系が不足';
-h+='<p>ダメージ系の差</p><div class="big">'+fmt(y)+'</div>';
-h+=y>0?'追加効果あり（発生時）':'追加効果なし';
-h+='<small>実際の確率や倍率ではありません。</small>';
-}
-$('calcResult').innerHTML=h;
+  const k=$('kind').value;
+  const a=num('a'),b=num('b'),c=num('c'),d=num('d');
+  let h='';
+  if(a===null||b===null){
+    $('calcResult').textContent='数値を入力してください';
+    return;
+  }
+  if(k==='守護'||k==='回避'){
+    const cap=k==='守護'?90:70;
+    const r=clamp(a-b,cap);
+    h='有効'+k+(k==='守護'?'値の上限':'率')+'<div class="big">'+fmt(r)+'％</div>';
+    h+='上限に必要な'+k+'：'+fmt(b+cap)+'％';
+    h+='<p>'+(r===cap?'🎉 上限に到達！':'あと '+fmt(b+cap-a)+'ポイント必要')+'</p>';
+    if(k==='守護')h+='<small>HPによる軽減効果の変動は未計算です。</small>';
+  }else if(k==='冷却短縮'){
+    if(a===0||b===0||c===null){
+      $('calcResult').textContent='正しい数値を入力してください';
+      return;
+    }
+    const need=Math.max(0,(a/b-1)*100);
+    const actual=a/(1+c/100);
+    h='必要な冷却短縮<div class="big">'+fmt(Math.ceil(need*100-1e-9)/100)+'％</div>';
+    h+='実質冷却時間：'+fmt(actual)+'秒';
+    h+='<p>'+(actual<=b+1e-9?'🎉 計算上ループ可能':'あと '+fmt(need-c)+'ポイント必要')+'</p>';
+    h+='<small>効果が途切れる時間：約'+fmt(Math.max(0,actual-b))+'秒。発動遅延は考慮していません。</small>';
+  }else if(k==='急速'){
+    if(c===null||c>70){
+      $('calcResult').textContent='回避率は0～70％で入力してください';
+      return;
+    }
+    const r=1.5+a*.006,n=r*b;
+    h='通常攻撃回数（試算）<div class="big">約'+fmt(n)+'回</div>';
+    h+='毎秒：'+fmt(r)+'回';
+    h+='<p>命中期待回数：'+fmt(n*(1-c/100))+'回</p>';
+    h+='急速0％との差：＋'+fmt(a*.4)+'％';
+    h+='<small>基本1.5回/秒と仮定。正式な仕様・上限は未確認。</small>';
+  }else{
+    if(c===null||d===null){
+      $('calcResult').textContent='全項目を入力してください';
+      return;
+    }
+    const x=a-b,y=c-d;
+    h='発生系の差<div class="big">'+fmt(x)+'</div>';
+    h+=x>0?'発生条件クリア':'発生系が不足';
+    h+='<p>ダメージ系の差</p><div class="big">'+fmt(y)+'</div>';
+    h+=y>0?'追加効果あり（発生時）':'追加効果なし';
+    h+='<small>実際の確率や倍率ではありません。</small>';
+  }
+  $('calcResult').innerHTML=h;
 }
 
+/* ================= スクショ一括診断 ================= */
 const names=[
 '会心','会心抵抗','会心ダメ','会心ブロック',
 '破撃','破撃抵抗','破撃ダメ','破撃ブロック',
@@ -263,629 +266,618 @@ const names=[
 '防御貫通','ブロック','回避','回避無視',
 '守護','守護無視','冷却短縮','急速'
 ];
+const WAN_ITEMS=new Set(['防御貫通','ブロック']);
 
 $('rows').innerHTML=names.map((n,i)=>
-'<tr><td>'+n+'</td><td><input aria-label="相手の'+n+'" id="e'+i+'" type="number" min="0" step="0.01"></td><td><input aria-label="自分の'+n+'" id="m'+i+'" type="number" min="0" step="0.01"></td></tr>'
+'<tr><td id="n'+i+'">'+n+'</td><td><input aria-label="相手の'+n+'" id="e'+i+'" type="number" min="0" step="0.01"></td><td><input aria-label="自分の'+n+'" id="m'+i+'" type="number" min="0" step="0.01"></td></tr>'
 ).join('');
 
 function invalidate(){
-$('confirmed').checked=false;
-$('diagnosis').innerHTML='';
+  $('confirmed').checked=false;
+  $('diagnosis').innerHTML='';
 }
-
-$('rows').addEventListener('input',invalidate);
+/* ---- 読み取れなかった項目の検出と案内 ----
+   空欄セルを目立たせ、上部のお知らせに項目名（片側だけ欠けた場合は
+   「相手だけ」「自分だけ」）を一覧表示して、手入力か上げ直しに誘導する。 */
+let scanDone=false;      /* 一度でも読み取りを実行したか（実行前は全空欄でも案内を出さない） */
+let keepOnRescan=false;  /* お知らせから選び直した場合は今の数値を消さず空欄だけ読み直す */
+function missingItems(){
+  const list=[];
+  names.forEach((n,i)=>{
+    const e=$('e'+i).value.trim()==='', m=$('m'+i).value.trim()==='';
+    if(e||m) list.push({name:n,e,m});
+  });
+  return list;
+}
+function missingLabel(it){
+  if(it.e&&it.m) return it.name+'（相手・自分とも）';
+  return it.name+'（'+(it.e?'相手':'自分')+'だけ）';
+}
+function refreshMissing(){
+  const list=missingItems();
+  names.forEach((n,i)=>{
+    const eMiss=$('e'+i).value.trim()==='', mMiss=$('m'+i).value.trim()==='';
+    $('e'+i).classList.toggle('missing', scanDone&&eMiss);
+    $('m'+i).classList.toggle('missing', scanDone&&mMiss);
+    $('n'+i).classList.toggle('missing-name', scanDone&&(eMiss||mMiss));
+  });
+  const notice=$('missingNotice');
+  if(scanDone&&list.length){
+    $('missingList').textContent='読み取れなかった項目：'+list.map(missingLabel).join('、');
+    notice.hidden=false;
+  }else{
+    notice.hidden=true;
+  }
+  return list;
+}
+function reselectImages(){
+  keepOnRescan=true;
+  $('files').click();
+}
+$('rows').addEventListener('input',()=>{ invalidate(); refreshMissing(); });
 
 function clearRows(){
-$('rows').querySelectorAll('input').forEach(e=>e.value='');
-invalidate();
-$('raw').value='';
-$('status').textContent='';
+  $('rows').querySelectorAll('input').forEach(e=>e.value='');
+  invalidate();
+  $('raw').value='';
+  $('status').textContent='';
+  scanDone=false;
+  refreshMissing();
 }
-
-function parseText(text){
-let count=0;
-text.normalize('NFKC').split(/\r?\n/).forEach(line=>{
-const s=line.replace(/\s/g,'');
-const name=[...names].sort((a,b)=>b.length-a.length).find(n=>s.startsWith(n));
-if(!name)return;
-const i=names.indexOf(name);
-const re=i===14||i===15?/(\d+(?:\.\d+)?)万/g:/(\d+(?:\.\d+)?)%/g;
-const vals=Array.from(s.matchAll(re),x=>Number(x[1]));
-if(vals.length!==2)return;
-if($('e'+i).value!==''||$('m'+i).value!=='')return;
-$('e'+i).value=vals[0];
-$('m'+i).value=vals[1];
-count++;
-});
-return count;
-}
-
-function loadImage(file){
-return new Promise((resolve,reject)=>{
-const url=URL.createObjectURL(file);
-const img=new Image();
-img.onload=()=>{
-URL.revokeObjectURL(url);
-resolve(img);
-};
-img.onerror=()=>{
-URL.revokeObjectURL(url);
-reject(new Error('画像を開けません'));
-};
-img.src=url;
-});
-}
-
-async function scanImages(){
-const files=Array.from($('files').files);
-if(!files.length){
-$('status').textContent='画像を選択してください';
-return;
-}
-if(!window.Tesseract){
-$('status').textContent='文字認識機能を読み込めません。通信を確認するか手入力してください。';
-return;
-}
-$('readButton').disabled=true;
-clearRows();
-let worker,count=0;
-try{
-$('status').textContent='文字認識を準備しています…';
-worker=await Tesseract.createWorker('jpn+eng',1,{
-logger:m=>{
-if(m.status==='recognizing text'){
-$('status').textContent='画像を読み取り中 '+Math.round(m.progress*100)+'％';
-}
-}
-});
-await worker.setParameters({tessedit_pageseg_mode:'6'});
-for(const file of files){
-const img=await loadImage(file);
-const canvas=document.createElement('canvas');
-const ratio=Math.min(3,2000/img.width);
-canvas.width=Math.round(img.width*.70*ratio);
-canvas.height=Math.round(img.height*.37*ratio);
-const ctx=canvas.getContext('2d');
-ctx.fillStyle='white';
-ctx.fillRect(0,0,canvas.width,canvas.height);
-ctx.drawImage(img,img.width*.15,img.height*.30,img.width*.70,img.height*.37,0,0,canvas.width,canvas.height);
-const result=await worker.recognize(canvas);
-$('raw').value+=result.data.text+'\n';
-count+=parseText(result.data.text);
-}
-$('status').textContent=count+'項目を抽出しました。画像と照合し、空欄や誤認識を修正してください。';
-}catch(e){
-$('status').textContent='読み取りに失敗しました。手入力でも診断できます。';
-}finally{
-if(worker)try{await worker.terminate()}catch(e){}
-$('readButton').disabled=false;
-}
-}
-
-function val(side,name){
-return num(side+names.indexOf(name));
-}
-
+function val(side,name){ return num(side+names.indexOf(name)); }
 function diff(side,a,b){
-const x=val(side,a);
-const y=val(side==='m'?'e':'m',b);
-return x===null||y===null?null:x-y;
+  const x=val(side,a);
+  const y=val(side==='m'?'e':'m',b);
+  return x===null||y===null?null:x-y;
+}
+</script>
+<script>
+'use strict';
+/* ================= スクショ読み取り (OCR) =================
+   方式（作り直し版）:
+   1. 画像ごとに、明るいパネル領域を画素走査で検出して切り出す（画面上端からの固定比率は使わない）。
+   2. 切り出しを「カラー」「二値化」「別形状の切り出し」の3通りで各1回ずつOCRする（旧版は44回）。
+   3. OCRの単語位置（左=項目名 / 中央=相手 / 右=味方）と項目名の並び順から行を特定し、
+      複数パスの候補を信頼度つき投票で決める。守御→守護の表記ゆれを吸収。
+   4. 欠けた行・候補が割れた項目・万単位の項目だけ、その行を切り直して再読する
+      （行単位・色分離つき。再読は欠けた行を最優先し、上限で最終行を落とさない。
+      どのパスでも割り当てられなかった行は、行間隔から位置を推定して再読する）。
+   6. それでも埋まらなかった項目は、確認表で空欄を目立たせて一覧表示し、
+      スクショの上げ直し（数値は消さず空欄だけ再読）か手入力に誘導する。
+   5. 複数画像の結果は項目名で統合し、重複は先に読めた値を優先（食い違いはログに残す）。
+*/
+let ocrWorker=null;
+async function getWorker(onProgress){
+  if(ocrWorker) return ocrWorker;
+  ocrWorker=await Tesseract.createWorker('jpn+eng',1,{
+    logger:m=>{ if(m.status==='recognizing text'&&onProgress) onProgress(Math.round(m.progress*100)); }
+  });
+  return ocrWorker;
+}
+function loadImage(file){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{ URL.revokeObjectURL(url); resolve(img); };
+    img.onerror=()=>{ URL.revokeObjectURL(url); reject(new Error('画像を開けません')); };
+    img.src=url;
+  });
+}
+function drawRegion(img,rect,outW){
+  const scale=outW/rect.w;
+  const c=document.createElement('canvas');
+  c.width=outW; c.height=Math.max(1,Math.round(rect.h*scale));
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='white'; ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(img,rect.x,rect.y,rect.w,rect.h,0,0,c.width,c.height);
+  return c;
+}
+/* 明るいパネル（属性比較ポップアップ）を画素走査で検出する */
+function detectPanel(img){
+  const W=200,H=Math.round(img.height/img.width*W);
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const ctx=c.getContext('2d'); ctx.drawImage(img,0,0,W,H);
+  let px; try{ px=ctx.getImageData(0,0,W,H).data; }catch(e){ return null; }
+  const bright=(x,y)=>{ const i=(y*W+x)*4; return px[i]>200&&px[i+1]>200&&px[i+2]>195; };
+  const fr=[]; 
+  for(let y=0;y<H;y++){ let n=0; for(let x=0;x<W;x++) if(bright(x,y)) n++; fr.push(n/W); }
+  const segs=[]; let cur=null;
+  for(let y=0;y<H;y++){
+    if(fr[y]>0.40){ if(!cur)cur={s:y,e:y}; else cur.e=y; }
+    else{ if(cur)segs.push(cur); cur=null; }
+  }
+  if(cur)segs.push(cur);
+  const valid=segs.filter(s=>(s.e-s.s)>=2);
+  if(!valid.length) return null;
+  const topR=valid[0].s/H, botR=valid[valid.length-1].e/H;
+  const midY=Math.round(H*(topR+botR)/2);
+  let x0=null,x1=null;
+  for(let x=0;x<W;x++) if(bright(x,midY)){ if(x0===null)x0=x; x1=x; }
+  const px0=x0===null?0.11:x0/W, px1=x1===null?0.88:x1/W;
+  const w=img.width,h=img.height;
+  return {
+    x:Math.max(0,Math.round(w*(px0-0.012))),
+    y:Math.max(0,Math.round(h*(topR-0.030))),
+    w:Math.min(w,Math.round(w*(px1-px0+0.027))),
+    h:Math.round(h*(botR-topR)*1.0)
+  };
+}
+function binarizeCanvas(src){
+  const c=document.createElement('canvas'); c.width=src.width; c.height=src.height;
+  const ctx=c.getContext('2d'); ctx.drawImage(src,0,0);
+  const im=ctx.getImageData(0,0,c.width,c.height); const p=im.data;
+  for(let i=0;i<p.length;i+=4){
+    const v=(0.3*p[i]+0.59*p[i+1]+0.11*p[i+2])<190?0:255;
+    p[i]=p[i+1]=p[i+2]=v; p[i+3]=255;
+  }
+  ctx.putImageData(im,0,0); return c;
+}
+function colorFilterCanvas(src,mode){
+  const c=document.createElement('canvas'); c.width=src.width; c.height=src.height;
+  const ctx=c.getContext('2d'); ctx.drawImage(src,0,0);
+  const im=ctx.getImageData(0,0,c.width,c.height); const p=im.data;
+  for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2];
+    const keep=mode==='red' ? (r-g>25&&r-b>15&&r>110) : (b-r>25&&b-g>5&&b>95);
+    const v=keep?0:255; p[i]=p[i+1]=p[i+2]=v; p[i+3]=255;
+  }
+  ctx.putImageData(im,0,0); return c;
+}
+/* ---- OCR結果の解釈 ---- */
+function normName(s){
+  return (s||'').replace(/[\s　]/g,'').replace(/守御/g,'守護').replace(/[^ぁ-んァ-ヶ一-龥]/g,'');
+}
+function lcs(a,b){
+  const dp=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+    dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+  return dp[a.length][b.length];
+}
+function bestName(text){
+  const t=normName(text); if(!t) return null;
+  let bi=-1,bs=0;
+  names.forEach((n,i)=>{ const s=t.includes(n)?1:lcs(t,n)/n.length; if(s>bs){bs=s;bi=i;} });
+  return bs>=0.5?{index:bi,score:bs}:null;
+}
+function tokenFromWord(text){
+  text=text||'';
+  const m=/(\d+(?:\.\d+)?)/.exec(text); if(!m) return null;
+  const fragment=m.index>0&&text[m.index-1]==='.';
+  const suffix=/%/.test(text)?'%':(/万/.test(text)?'万':'');
+  const hasDot=m[1].includes('.');
+  if(!suffix&&!hasDot) return null;
+  let value=parseFloat(m[1]);
+  const dec=hasDot?m[1].split('.')[1].length:0;
+  if(dec>2) value=Math.floor(value*100)/100; /* 矢印などが余分な桁として付いた場合の切り捨て */
+  return {value,digits:String(value).replace('.',''),hasDot,suffix,clean:!!suffix,fragment,decPart:hasDot?m[1].split('.')[1]:''};
+}
+function lineCandidates(line,W){
+  const words=[...(line.words||[])].sort((a,b)=>a.bbox.x0-b.bbox.x0);
+  const nameText=words.filter(wd=>(wd.bbox.x0+wd.bbox.x1)/2<W*0.34).map(wd=>wd.text).join('');
+  const cands={e:[],m:[]};
+  for(const side of ['e','m']){
+    const lo=side==='e'?W*0.34:W*0.655, hi=side==='e'?W*0.655:W*1.01;
+    const sel=words.filter(wd=>{ const xc=(wd.bbox.x0+wd.bbox.x1)/2; return xc>=lo&&xc<hi; });
+    let pending=null;
+    for(const wd of sel){
+      const t=tokenFromWord(wd.text);
+      if(t&&t.fragment){
+        if(pending){
+          const value=parseFloat(pending.int+'.'+t.decPart);
+          cands[side].push({value,digits:String(value).replace('.',''),hasDot:true,suffix:t.suffix,clean:t.clean,fragment:false,conf:Math.min(pending.conf,wd.confidence||0)});
+          pending=null;
+        }
+        continue;
+      }
+      if(t){ cands[side].push({...t,conf:wd.confidence||line.confidence||0}); pending=null; continue; }
+      const pure=/^\d+$/.exec((wd.text||'').trim());
+      pending=pure?{int:pure[0],conf:wd.confidence||0}:null;
+    }
+  }
+  return {nameText,cands};
+}
+function parsePass(data,W){
+  const rows=[];
+  for(const line of data.lines||[]){
+    if(!line.words||!line.words.length) continue;
+    if(/戦闘/.test(line.text)) continue;
+    const {nameText,cands}=lineCandidates(line,W);
+    if(/相手|味方/.test(nameText)) continue;
+    /* 行テキスト全体からの抽出も投票に加える（2つそろった場合のみ） */
+    const toks=[]; const re=/(\d+(?:\.\d+)?)\s*(%|万)?/g; let mm;
+    while((mm=re.exec(line.text||''))!==null){
+      const suf=mm[2]||'';
+      if(suf==='%'||suf==='万'||mm[1].includes('.')){
+        let v=parseFloat(mm[1]);
+        const dc=mm[1].includes('.')?mm[1].split('.')[1].length:0;
+        if(dc>2)v=Math.floor(v*100)/100;
+        toks.push({value:v,digits:String(v).replace('.',''),hasDot:mm[1].includes('.'),suffix:suf,clean:!!suf,fragment:false,conf:line.confidence||0});
+      }
+    }
+    if(toks.length>=2){ cands.e.push(toks[0]); cands.m.push(toks[1]); }
+    const bn=bestName(nameText);
+    if(!bn&&!cands.e.length&&!cands.m.length) continue;
+    rows.push({y:(line.bbox.y0+line.bbox.y1)/2,bbox:line.bbox,nameGuess:bn,cands,text:line.text.trim()});
+  }
+  rows.sort((a,b)=>a.y-b.y);
+  /* 項目は決まった順序で連続して並ぶので、認識できた項目名から開始位置を推定する */
+  const offVotes={};
+  rows.forEach((r,order)=>{ if(r.nameGuess){ const o=r.nameGuess.index-order; offVotes[o]=(offVotes[o]||0)+r.nameGuess.score; } });
+  let offset=0,bv=-1;
+  for(const [o,v] of Object.entries(offVotes)) if(v>bv){ bv=v; offset=parseInt(o); }
+  const out={};
+  rows.forEach((r,order)=>{
+    const ni=order+offset;
+    if(ni<0||ni>=names.length) return;
+    r.assigned=names[ni]; out[names[ni]]=r;
+  });
+  return out;
+}
+function vote(cands){
+  if(!cands.length) return null;
+  const groups={};
+  for(const c of cands){
+    const g=groups[c.digits]||(groups[c.digits]={score:0,items:[]});
+    g.score+=c.conf+20+(c.clean?40:0)+(c.sep?150:0);
+    g.items.push(c);
+  }
+  const arr=Object.values(groups).sort((a,b)=>b.score-a.score);
+  const top=arr[0];
+  const dotted=top.items.find(i=>i.hasDot);
+  let value=dotted?dotted.value:top.items[0].value;
+  let fixed=false;
+  if(!dotted&&value>=1000){ value=value/100; fixed=true; } /* 小数点が落ちた読みの補正: 4896→48.96 */
+  return {value,conflict:arr.length>1&&arr[1].score>=top.score*0.30,fixed};
+}
+async function scanOneImage(worker,img,fileName){
+  const panel=detectPanel(img)||{x:Math.round(img.width*0.10),y:Math.round(img.height*0.25),w:Math.round(img.width*0.80),h:Math.round(img.height*0.40)};
+  const colorC=drawRegion(img,panel,1600);
+  const binC=binarizeCanvas(colorC);
+  const altRect={x:Math.round(img.width*0.10),y:Math.round(img.height*0.25),w:Math.round(img.width*0.80),h:Math.round(img.height*0.40)};
+  const altC=drawRegion(img,altRect,1600);
+  await worker.setParameters({tessedit_pageseg_mode:'6'});
+  const rowsList=[];
+  for(const cnv of [colorC,binC,altC]){
+    const r=await worker.recognize(cnv);
+    $('raw').value+='--- '+fileName+' ---\n'+(r.data.text||'')+'\n';
+    rowsList.push(parsePass(r.data,cnv.width));
+  }
+  const merged={};
+  rowsList.forEach((rows,pi)=>{
+    for(const [name,r] of Object.entries(rows)){
+      (merged[name] ||= {e:[],m:[],bbox:null});
+      merged[name].e.push(...r.cands.e);
+      merged[name].m.push(...r.cands.m);
+      if(pi===0) merged[name].bbox=r.bbox;
+    }
+  });
+  const results={};
+  const missingSide={}; const conflictSet=new Set();
+  for(const [name,cell] of Object.entries(merged)){
+    results[name]={};
+    for(const side of ['e','m']){
+      const v=vote(cell[side]);
+      if(!v){ (missingSide[name] ||= []).push(side); continue; }
+      results[name][side]=v.value;
+      if(v.conflict||v.fixed) conflictSet.add(name);
+    }
+  }
+  /* 行位置の推定：項目は固定順でほぼ等間隔に並ぶので、どのパスでも割り当て
+     られなかった項目や、bboxの無い行は、同じ画像の隣接行の間隔から位置を
+     合成して再読できるようにする（再読ループで黙って飛ばさないため）。 */
+  let geom=null;
+  {
+    const pts=Object.entries(merged).filter(([,c])=>c.bbox).map(([n,c])=>({idx:names.indexOf(n),cy:(c.bbox.y0+c.bbox.y1)/2,hh:c.bbox.y1-c.bbox.y0,x0:c.bbox.x0,x1:c.bbox.x1})).sort((a,b)=>a.idx-b.idx);
+    if(pts.length>=2){
+      const med=a=>{ const s=[...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; };
+      const pitches=[];
+      for(let i=1;i<pts.length;i++){ const d=pts[i].idx-pts[i-1].idx; if(d>0) pitches.push((pts[i].cy-pts[i-1].cy)/d); }
+      const pitch=med(pitches), medH=med(pts.map(p=>p.hh)), ref=pts[0];
+      geom={first:pts[0].idx,last:pts[pts.length-1].idx,pitch,medH,refIdx:ref.idx,refCy:ref.cy};
+      for(let idx=pts[0].idx;idx<=pts[pts.length-1].idx;idx++){
+        const name=names[idx];
+        if(!merged[name]){ merged[name]={e:[],m:[],bbox:null}; results[name]={}; missingSide[name]=['e','m']; }
+        if(!merged[name].bbox){
+          const cy=ref.cy+(idx-ref.idx)*pitch;
+          merged[name].bbox={x0:ref.x0,x1:ref.x1,y0:Math.round(cy-medH/2),y1:Math.round(cy+medH/2)};
+          $('raw').value+='行位置を推定して再読します: '+name+'\n';
+          if(!missingSide[name]) conflictSet.add(name);
+        }
+      }
+    }
+  }
+  /* 再読の優先順位：片側/両側が欠けた行 → 候補が割れた行 → 万単位の行。
+     旧版は挿入順の先頭10件で打ち切っていたため、最終行の項目（破霊ダメ）が
+     候補11件目になって再読されず、実機で入らない主因になっていた。
+     上限は16件とし、欠けた行は上限でも落とさない順序にする。 */
+  const byIdx=(a,b)=>names.indexOf(a)-names.indexOf(b);
+  const retryList=[
+    ...Object.keys(missingSide).sort(byIdx),
+    ...[...conflictSet].filter(n=>!missingSide[n]).sort(byIdx),
+    ...Object.keys(merged).filter(n=>WAN_ITEMS.has(n)&&!missingSide[n]&&!conflictSet.has(n)).sort(byIdx)
+  ].slice(0,16);
+  /* 候補が割れた行・欠けた行だけ行単位で再読（カラー/二値化 + 赤=相手・青=味方の色分離） */
+  for(const name of retryList){
+    const cell=merged[name];
+    if(!cell||!cell.bbox) continue;
+    const scale=panel.w/1600;
+    const y0=cell.bbox.y0*scale, chh=(cell.bbox.y1-cell.bbox.y0)*scale;
+    const rect={x:panel.x,y:Math.max(0,Math.round(panel.y+y0-chh*0.3)),w:panel.w,h:Math.round(chh*1.6)};
+    if(rect.h<10) continue;
+    const rowC=drawRegion(img,rect,panel.w*3);
+    const rowB=binarizeCanvas(drawRegion(img,rect,panel.w));
+    const rowB3=drawRegion(img,rect,panel.w*3);
+    const ctx=rowB3.getContext('2d'); ctx.drawImage(rowB,0,0,rowB3.width,rowB3.height);
+    await worker.setParameters({tessedit_pageseg_mode:'7'});
+    for(const cnv of [rowC,rowB3]){
+      const r=await worker.recognize(cnv);
+      $('raw').value+='再読 '+name+': '+(r.data.text||'').trim()+'\n';
+      for(const line of r.data.lines||[]){
+        if(!line.words) continue;
+        const {cands}=lineCandidates(line,cnv.width);
+        cell.e.push(...cands.e); cell.m.push(...cands.m);
+      }
+    }
+    await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.%'});
+    for(const [side,mode] of [['e','red'],['m','blue']]){
+      const sep=colorFilterCanvas(drawRegion(img,rect,panel.w),mode);
+      const sep3=drawRegion(img,rect,panel.w*3);
+      const sctx=sep3.getContext('2d'); sctx.drawImage(sep,0,0,sep3.width,sep3.height);
+      const r=await worker.recognize(sep3);
+      const toks=[]; const re2=/(\d+(?:\.\d+)?)%?/g; let mm2;
+      while((mm2=re2.exec(r.data.text||''))!==null){ if(mm2[1].includes('.')) toks.push(mm2[1]); }
+      if(toks.length){
+        let v=parseFloat(toks[0]);
+        if(toks[0].split('.')[1].length>2) v=Math.floor(v*100)/100;
+        cell[side].push({value:v,digits:String(v).replace('.',''),hasDot:true,suffix:'%',clean:true,fragment:false,sep:true,conf:r.data.confidence||0});
+        $('raw').value+='色分離再読 '+name+' '+side+': '+(r.data.text||'').trim()+'\n';
+      }
+    }
+    await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
+    for(const side of ['e','m']){
+      const v=vote(cell[side]);
+      if(v) results[name][side]=v.value;
+    }
+  }
+  /* 救済フェーズ（最後の保険・追加のみで、確定した値は絶対に上書きしない）:
+     実機では環境差で、検出された並びの端の行（例：1枚目の最終行）が
+     どのパスでも割り当てられず丸ごと欠けることがある。現在の合成は
+     検出範囲の内側しか対象にしないため、その行は再読対象にもならない。
+     ここでは並びの続き（範囲の前後1行）まで含め、まだ空欄のセルだけを
+     推定位置から広めに切り出して読み直す。範囲外の行については、
+     切り出し内で項目名が一致した行の数字だけを採用し、ヘッダー行
+     （総戦闘力など）の数字を誤って拾わないようにする。 */
+  if(geom){
+    const scale=panel.w/1600;
+    const lo=Math.max(0,geom.first-1), hi=Math.min(names.length-1,geom.last+1);
+    for(let idx=lo;idx<=hi;idx++){
+      const name=names[idx];
+      const r=results[name];
+      const eMiss=!r||r.e===undefined, mMiss=!r||r.m===undefined;
+      if(!eMiss&&!mMiss) continue;
+      const isEdge=idx<geom.first||idx>geom.last;
+      /* 範囲の上側（ヘッダーの総戦闘力行が近い）だけ項目名の一致を必須にする。
+         下側の続き行は、切り出し（行高の約2.2倍・中心＝推定行）に隣の行が
+         ほぼ入らないため、中心に一番近い行を採用してよい（項目名が別の
+         項目と読めた行は採用しない）。 */
+      const requireName=idx<geom.first;
+      const cy=geom.refCy+(idx-geom.refIdx)*geom.pitch;
+      const chh=geom.medH*scale;
+      const rect={x:panel.x,y:Math.max(0,Math.round(panel.y+cy*scale-chh*1.1)),w:panel.w,h:Math.round(chh*2.2)};
+      if(rect.y+rect.h>img.height) rect.h=img.height-rect.y;
+      if(rect.h<10) continue;
+      const wideC=drawRegion(img,rect,panel.w*3);
+      const wideB=drawRegion(img,rect,panel.w*3);
+      const bctx=wideB.getContext('2d'); bctx.drawImage(binarizeCanvas(drawRegion(img,rect,panel.w)),0,0,wideB.width,wideB.height);
+      const cell={e:[],m:[]};
+      await worker.setParameters({tessedit_pageseg_mode:'6'});
+      for(const cnv of [wideC,wideB]){
+        const rr=await worker.recognize(cnv);
+        let bestLine=null,bestDist=Infinity;
+        for(const line of rr.data.lines||[]){
+          if(!line.words) continue;
+          const {nameText,cands}=lineCandidates(line,cnv.width);
+          if(!cands.e.length&&!cands.m.length) continue;
+          const bn=bestName(nameText);
+          if(requireName){
+            if(bn&&bn.index===idx&&bn.score>=0.6){ cell.e.push(...cands.e); cell.m.push(...cands.m); }
+          }else{
+            if(bn&&bn.index!==idx) continue; /* 隣の行と分かるものは拾わない */
+            const lcy=(line.bbox.y0+line.bbox.y1)/2, dist=Math.abs(lcy-cnv.height/2);
+            if(dist<bestDist){ bestDist=dist; bestLine=cands; }
+          }
+        }
+        if(!requireName&&bestLine&&bestDist<=cnv.height*0.32){ cell.e.push(...bestLine.e); cell.m.push(...bestLine.m); }
+        $('raw').value+='救済再読 '+name+': '+(rr.data.text||'').replace(/\n/g,' ').trim()+'\n';
+      }
+      await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
+      for(const side of ['e','m']){
+        if(results[name]&&results[name][side]!==undefined) continue;
+        const v=vote(cell[side]);
+        if(v){ if(!results[name]) results[name]={}; results[name][side]=v.value; $('raw').value+='救済で読み取りました: '+name+' '+side+' = '+v.value+'\n'; }
+      }
+    }
+  }
+  return results;
+}
+async function scanImages(){
+  const files=Array.from($('files').files);
+  if(!files.length){ $('status').textContent='画像を選択してください'; return; }
+  if(!window.Tesseract){ $('status').textContent='文字認識機能を読み込めません。通信を確認するか手入力してください。'; return; }
+  $('readButton').disabled=true;
+  const keep=keepOnRescan; keepOnRescan=false;
+  if(keep){ $('raw').value=''; } else { clearRows(); }
+  try{
+    $('status').textContent='文字認識を準備しています…';
+    const worker=await getWorker(p=>{ $('status').textContent='画像を読み取り中 '+p+'％'; });
+    let total=0;
+    for(let fi=0;fi<files.length;fi++){
+      $('status').textContent='読み取り中 '+(fi+1)+'/'+files.length+'枚目…';
+      const img=await loadImage(files[fi]);
+      const res=await scanOneImage(worker,img,files[fi].name||('画像'+(fi+1)));
+      for(const [name,v] of Object.entries(res)){
+        const i=names.indexOf(name); if(i<0) continue;
+        for(const side of ['e','m']){
+          if(v[side]===undefined) continue;
+          const el=$(side+i);
+          if(el.value===''){ el.value=v[side]; total++; }
+          else if(Number(el.value)!==v[side]){
+            $('raw').value+='重複 '+name+' '+side+': 先に読めた値 '+el.value+' を優先（別の読み '+v[side]+'）\n';
+          }
+        }
+      }
+    }
+    invalidate();
+    scanDone=true;
+    const miss=refreshMissing();
+    if(miss.length){
+      $('status').textContent='数値を'+total+'個読み取りました。読み取れなかった項目が'+miss.length+'件あります。下のお知らせを確認してください。';
+    }else{
+      $('status').textContent='数値を'+total+'個読み取りました。画像と照合し、空欄や誤認識を修正してください。';
+    }
+  }catch(e){
+    $('status').textContent='読み取りに失敗しました。手入力でも診断できます。';
+  }finally{
+    $('readButton').disabled=false;
+  }
 }
 
+/* ================= 診断と助言 ================= */
+/* 【編集用】ステータスが付き得る装備枠の対応表。
+   分かる範囲で追記・修正してください。未記入のステータスは
+   「付いたものを持っていたら」という条件付きの言い方で助言します。
+   例: '会心抵抗':['神器','騎乗'], '守護':['背飾り']                 */
+const STAT_SOURCES={
+  /* '会心':[], '会心抵抗':[], '守護':[], … */
+};
+function sourceHint(stat){
+  const s=STAT_SOURCES[stat];
+  if(s&&s.length) return s.join('・')+'など、'+stat+'が付いたものを持っていたら付け替えも候補です。';
+  return stat+'が付いた装備（神器・騎乗・背飾り・領域など）を持っていたら、付け替えでも届くかもしれません。';
+}
+function buildAdvice(){
+  const adv=[]; /* {prio, order, text} prioが小さいほど優先 */
+  const P=(prio,order,text)=>adv.push({prio,order,text});
+  for(const k of ['会心','破撃','破霊']){
+    const myOcc=diff('m',k,k+'抵抗'), foeOcc=diff('e',k,k+'抵抗');
+    const myDmg=diff('m',k+'ダメ',k+'ブロック'), foeDmg=diff('e',k+'ダメ',k+'ブロック');
+    if(foeOcc!==null&&foeOcc>0){
+      if(foeOcc<=40) P(1,foeOcc,'相手の'+k+'がこちらの抵抗を '+fmt(foeOcc)+' ポイント超えています。'+k+'抵抗をあと '+fmt(foeOcc)+' ポイントより多く上げれば、相手の'+k+'を止められます。'+sourceHint(k+'抵抗'));
+      else P(4,foeOcc,'相手の'+k+'がこちらの抵抗を '+fmt(foeOcc)+' ポイント超えています。差が大きいので、まずは他の届きやすい項目から。');
+    }else if(foeOcc!==null){
+      P(6,0,'相手の'+k+'はこちらの抵抗で止められています（差 '+fmt(-foeOcc)+'）。');
+    }
+    if(myOcc!==null&&myOcc<=0){
+      P(2,-myOcc,'自分の'+k+'は相手の抵抗に届いていません（差 '+fmt(myOcc)+'）。あと '+fmt(-myOcc)+' ポイントより多く上げれば発生するようになります。'+sourceHint(k));
+    }else if(myOcc!==null&&myOcc<=20){
+      P(3,myOcc,'自分の'+k+'は発生していますが差が +'+fmt(myOcc)+' と小さく、相手が少し上げるだけで止められやすい状態です。余裕の目安として、あと '+fmt(30-myOcc)+' ポイント上げて差を30ほど確保すると安定します。');
+    }
+    if(myOcc!==null&&myOcc>0&&myDmg!==null&&myDmg<=0){
+      P(3,50,'自分の'+k+'ダメは相手のブロックに届いていません（差 '+fmt(myDmg)+'）。あと '+fmt(-myDmg)+' ポイントより多く上げれば追加ダメージが活きます。');
+    }
+    if(foeDmg!==null&&foeOcc!==null&&foeOcc>0&&foeDmg>0&&foeDmg<=40){
+      P(4,foeDmg,'相手の'+k+'ダメもこちらのブロックを '+fmt(foeDmg)+' ポイント超えています。'+k+'ブロックをあと '+fmt(foeDmg)+' ポイントより多く上げると抑えられます。');
+    }
+  }
+  for(const k of ['回避','守護']){
+    const cap=k==='回避'?70:90;
+    const myRaw=diff('m',k,k+'無視'), foeRaw=diff('e',k,k+'無視');
+    if(myRaw!==null){
+      if(myRaw>=cap) P(5,0,k+'はこの相手に対して上限 '+cap+'％ に到達しています（有効 '+fmt(clamp(myRaw,cap))+'％）。これ以上上げてもこの相手には効かないので、他の項目に回しましょう。');
+      else if(cap-myRaw<=10) P(1,cap-myRaw,k+'は上限 '+cap+'％ まであと '+fmt(cap-myRaw)+' ポイントです。届きやすいので優先候補です。'+sourceHint(k));
+      else P(4,cap-myRaw,k+'は上限 '+cap+'％ まであと '+fmt(cap-myRaw)+' ポイントです。');
+    }
+    if(foeRaw!==null&&foeRaw>=cap&&(foeRaw-cap)<=40){
+      P(2,foeRaw-cap,'相手の'+k+'は上限 '+cap+'％ に到達中です。'+k+'無視をあと '+fmt(foeRaw-cap)+' ポイントより多く上げると、相手を上限未満に引き下げられます。'+sourceHint(k+'無視'));
+    }
+  }
+  const z=diff('m','全般ダメボーナス','全般ダメ軽減'), ze=diff('e','全般ダメボーナス','全般ダメ軽減');
+  if(z!==null&&ze!==null&&z<ze) P(6,0,'全般ダメ差は相手が上です（自分 '+fmt(z)+' / 相手 '+fmt(ze)+'）。参考差分なので、発生系や上限まわりの後に見直しましょう。');
+  adv.sort((a,b)=>a.prio-b.prio||a.order-b.order);
+  return adv;
+}
 function diagnose(){
-if(!$('confirmed').checked){
-$('diagnosis').textContent='数値を確認してチェックを入れてください。';
-return;
-}
-let h='<h3>⚔️ 双方向比較</h3><table><tr><th>項目</th><th class="blue">自分</th><th class="red">相手</th></tr>';
-let tips=[];
+  const out=$('diagnosis');
+  if(!$('confirmed').checked){
+    out.textContent='数値を確認してチェックを入れてください。';
+    return;
+  }
+  let h='<h3>📊 戦闘ステータス診断</h3>';
+  /* 空欄が残っていても診断は止めない（該当項目は「未判定」になる）。
+     ただし診断の先頭で、どの項目が空欄か分かるように明示する。 */
+  {
+    const miss=missingItems();
+    const entered=names.length*2-(miss.reduce((a,m)=>a+(m.e?1:0)+(m.m?1:0),0));
+    if(miss.length&&entered>0){
+      h+='<div class="blankWarn"><p style="margin:0"><strong>⚠️ 空欄が残っています：'+miss.map(missingLabel).join('、')+'</strong><br>この項目は「未判定」として診断します。手入力するか、スクショを上げ直すと判定できます。</p></div>';
+    }
+  }
+  let tips=[],strengths=[];
+  h+='<table><tr><th>項目</th><th>自分</th><th>相手</th><th>比較</th></tr>';
+  function row(name,a,b,unit){
+    unit=unit||'';
+    const f=v=>v===null?'未判定':fmt(v)+unit;
+    let text='未判定',color='#888';
+    if(a!==null&&b!==null){
+      const d=a-b;
+      if(Math.abs(d)<0.00001) text='互角';
+      else if(d>0){ text='優位'; color='#398052'; }
+      else{ text='劣位'; color='#bd5069'; }
+    }
+    h+='<tr><td>'+name+'</td><td class="blue">'+f(a)+'</td><td class="red">'+f(b)+'</td><td style="color:'+color+';font-weight:bold">'+text+'</td></tr>';
+  }
+  for(const k of ['会心','破撃','破霊']){
+    const a=diff('m',k,k+'抵抗');
+    const b=diff('e',k,k+'抵抗');
+    const c=diff('m',k+'ダメ',k+'ブロック');
+    const d=diff('e',k+'ダメ',k+'ブロック');
+    row(k,a,b);
+    row(k+'ダメ差',c,d);
+    if(a!==null&&a<=0){
+      tips.push(k+'：現在の数値では発生しません。相手の抵抗を超えるには'+fmt(-a)+'ポイントより多く必要です。'+(c!==null&&c>0?' ダメージ系を活かすためにも発生系を強化しましょう。':''));
+    }else if(a!==null&&c!==null&&c<=0){
+      tips.push(k+'ダメ：追加ダメージ効果を得るには'+fmt(-c)+'ポイントより多く必要です。');
+    }
+    if(a!==null&&b!==null&&a>0&&a>b){
+      strengths.push(k+'：相手より発生系の差分が大きいです。');
+    }
+  }
+  for(const k of ['回避','守護']){
+    const cap=k==='回避'?70:90;
+    const a=diff('m',k,k+'無視');
+    const b=diff('e',k,k+'無視');
+    row(k==='守護'?'守護上限':k, a===null?null:clamp(a,cap), b===null?null:clamp(b,cap),'%');
+    if(a!==null){
+      if(a>=cap) strengths.push(k+'：この相手に対して上限'+cap+'％に到達しています。');
+      else tips.push(k+'：上限まであと'+fmt(cap-a)+'ポイントです。');
+    }
+  }
+  row('全般ダメ差',diff('m','全般ダメボーナス','全般ダメ軽減'),diff('e','全般ダメボーナス','全般ダメ軽減'));
+  row('防御貫通差',diff('m','防御貫通','ブロック'),diff('e','防御貫通','ブロック'),'万');
+  row('冷却短縮',val('m','冷却短縮'),val('e','冷却短縮'),'%');
+  row('急速',val('m','急速'),val('e','急速'),'%');
+  h+='</table>';
 
-function row(name,a,b,cap){
-const f=v=>v===null?'未判定':cap?fmt(clamp(v,cap))+'％':(v>0?'+':'')+fmt(v);
-h+='<tr><td>'+name+'</td><td class="blue">'+f(a)+'</td><td class="red">'+f(b)+'</td></tr>';
-}
+  const adv=buildAdvice();
+  h+='<div class="advice"><h3>🐢 優先順位つき助言</h3>';
+  if(adv.length){
+    h+='<ol style="padding-left:20px;margin:0">'+adv.slice(0,8).map(a=>'<li><span class="prio">優先'+a.prio+'</span>'+a.text+'</li>').join('')+'</ol>';
+  }else{
+    h+='<p>判定に必要な数値を入力してください。</p>';
+  }
+  h+='<p class="note">助言は「あと少しで届くライン」を優先しています。新しいものを手に入れる前提ではなく、持っている装備の付け替えで届く範囲をまず試してください。</p></div>';
 
-for(const k of ['会心','破撃','破霊']){
-const a=diff('m',k,k+'抵抗');
-const b=diff('e',k,k+'抵抗');
-const c=diff('m',k+'ダメ',k+'ブロック');
-const d=diff('e',k+'ダメ',k+'ブロック');
-row(k,a,b);
-row(k+'ダメ',c,d);
-if(a!==null&&a<=0){
-tips.push(k+'：相手の抵抗を超えるには '+fmt(-a)+'ポイントより多く必要。');
-}else if(a!==null&&c!==null&&c<=0){
-tips.push(k+'ダメの強化が候補。');
+  h+='<div class="candidates"><h3>🌱 強化候補</h3>';
+  h+=tips.length?tips.map(t=>'<p>・'+t+'</p>').join(''):'<p>確認できた範囲で不足項目はありません。</p>';
+  h+='</div>';
+  h+='<div class="strengths"><h3>🍀 あなたの強み</h3>';
+  h+=strengths.length?strengths.map(t=>'<p>・'+t+'</p>').join(''):'<p>確認できた範囲では該当項目がありません。</p>';
+  h+='</div>';
+  h+='<p class="note">優位・劣位は項目ごとの数値比較です。発生率や実際のダメージ倍率、勝敗を示すものではありません。発生しない場合、対応する追加ダメージ効果は活かせません。守護は最大軽減効果の上限です。全般ダメ・防御貫通は参考差分です。騎乗・衣装・神器などの別枠効果は含みません。</p>';
+  out.innerHTML=h;
 }
-}
-
-for(const k of ['回避','守護']){
-const cap=k==='回避'?70:90;
-const a=diff('m',k,k+'無視');
-const b=diff('e',k,k+'無視');
-row(k+(k==='守護'?'上限':''),a,b,cap);
-if(a!==null){
-tips.push(k+'：'+(a>=cap?'この相手に対して上限に到達。':'上限まで '+fmt(cap-a)+'ポイント。'));
-}
-}
-
-row('全般ダメ差',diff('m','全般ダメボーナス','全般ダメ軽減'),diff('e','全般ダメボーナス','全般ダメ軽減'));
-row('防御貫通差（万）',diff('m','防御貫通','ブロック'),diff('e','防御貫通','ブロック'));
-h+='</table><h3>🌱 強化のヒント</h3>';
-h+=tips.length?tips.map(t=>'<p>・'+t+'</p>').join(''):'<p>判定に必要な数値を入力してください。</p>';
-h+='<p class="note">ステータス差は実際の発生確率や倍率ではありません。全般ダメ・防御貫通は参考差分です。守護は最大効果の上限です。別枠効果や勝敗は判定できません。</p>';
-$('diagnosis').innerHTML=h;
-}
-
 build();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script>
-(function(){
-const fileInput=document.getElementById('files');
-fileInput.multiple=false;
-const second=document.createElement('input');
-second.type='file';
-second.accept='image/*';
-const label1=document.createElement('label');
-label1.textContent='① 属性比較の上半分（会心から）';
-fileInput.before(label1);
-const label2=document.createElement('label');
-label2.textContent='② 属性比較の下半分（破霊ブロックから）';
-fileInput.after(label2,second);
-
-function cropNumber(img,row,part,side){
-const w=img.width,h=img.height;
-const x=side==='e'?0.438:0.659;
-const y=(part===0?0.3835:0.3795)+row*0.02715;
-const cw=0.136*w,ch=0.023*h;
-const canvas=document.createElement('canvas');
-canvas.width=Math.round(cw*4)+40;
-canvas.height=Math.round(ch*4)+40;
-const ctx=canvas.getContext('2d');
-ctx.fillStyle='white';
-ctx.fillRect(0,0,canvas.width,canvas.height);
-ctx.drawImage(img,x*w,(y-0.0115)*h,cw,ch,20,20,Math.round(cw*4),Math.round(ch*4));
-const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-const p=pixels.data;
-for(let i=0;i<p.length;i+=4){
-const r=p[i],g=p[i+1],b=p[i+2];
-const keep=side==='e'
-?r-g>10&&r-b>8
-:b-r>12&&g-r>4;
-const v=keep?0:255;
-p[i]=p[i+1]=p[i+2]=v;
-}
-ctx.putImageData(pixels,0,0);
-return canvas;
-}
-
-window.scanImages=async function(){
-const first=fileInput.files[0];
-const last=second.files[0];
-if(!first||!last){
-$('status').textContent='上半分と下半分の画像を選択してください。';
-return;
-}
-if(!window.Tesseract){
-$('status').textContent='文字認識機能を読み込めません。';
-return;
-}
-$('readButton').disabled=true;
-clearRows();
-let worker,count=0,progress=0;
-try{
-$('status').textContent='数字専用の読み取りを準備中…';
-worker=await Tesseract.createWorker('eng',1);
-await worker.setParameters({
-tessedit_pageseg_mode:'7',
-tessedit_char_whitelist:'0123456789.%'
-});
-
-const images=await Promise.all([
-loadImage(first),loadImage(last)
-]);
-
-for(let part=0;part<2;part++){
-for(let row=0;row<11;row++){
-const index=part*11+row;
-for(const side of ['e','m']){
-const canvas=cropNumber(images[part],row,part,side);
-const result=await worker.recognize(canvas);
-const text=result.data.text.trim().replace(/\s/g,'');
-const clean=text.replace(/%$/,'');
-const value=Number(clean);
-$('raw').value+=names[index]+' '+side+' '+text+'\n';
-
-if(/^\d{1,4}(\.\d{1,2})?$/.test(clean)
-&&Number.isFinite(value)
-&&value<=3000
-&&result.data.confidence>=60){
-$(side+index).value=value;
-count++;
-}
-
-progress++;
-$('status').textContent='読み取り中 '+progress+'/44';
-}
-}
-}
-$('status').textContent=count+'/44個の数値を抽出しました。空欄や誤認識を画像と照合してください。';
-}catch(error){
-$('status').textContent='読み取りに失敗しました。手入力でも診断できます。';
-}finally{
-if(worker){
-try{await worker.terminate()}catch(e){}
-}
-$('readButton').disabled=false;
-}
-};
-})();
-</script>
-<script>
-window.diagnose=function(){
-const out=$('diagnosis');
-if(!$('confirmed').checked){
-out.textContent='数値を確認してください。';
-return;
-}
-
-let h='<h3>📊 戦闘ステータス診断</h3>';
-let tips=[],strengths=[];
-
-h+='<table><tr><th>項目</th><th>自分</th><th>相手</th><th>比較</th></tr>';
-
-function row(name,a,b,unit=''){
-const f=v=>v===null?'未判定':fmt(v)+unit;
-let text='未判定',color='#888';
-if(a!==null&&b!==null){
-const d=a-b;
-if(Math.abs(d)<0.00001){
-text='互角';
-}else if(d>0){
-text='優位';color='#398052';
-}else{
-text='劣位';color='#bd5069';
-}
-}
-h+='<tr><td>'+name+'</td>';
-h+='<td class="blue">'+f(a)+'</td>';
-h+='<td class="red">'+f(b)+'</td>';
-h+='<td style="color:'+color+';font-weight:bold">'+text+'</td></tr>';
-}
-
-for(const k of ['会心','破撃','破霊']){
-const a=diff('m',k,k+'抵抗');
-const b=diff('e',k,k+'抵抗');
-const c=diff('m',k+'ダメ',k+'ブロック');
-const d=diff('e',k+'ダメ',k+'ブロック');
-
-row(k,a,b);
-row(k+'ダメ差',c,d);
-
-if(a!==null&&a<=0){
-tips.push(k+'：現在の数値では発生しません。相手の抵抗を超えるには'+fmt(-a)+'ポイントより多く必要です。'+(c!==null&&c>0?' ダメージ系を活かすためにも発生系を強化しましょう。':''));
-}else if(a!==null&&c!==null&&c<=0){
-tips.push(k+'ダメ：追加ダメージ効果を得るには'+fmt(-c)+'ポイントより多く必要です。');
-}
-
-if(a!==null&&b!==null&&a>0&&a>b){
-strengths.push(k+'：相手より発生系の差分が大きいです。');
-}
-}
-
-for(const k of ['回避','守護']){
-const cap=k==='回避'?70:90;
-const a=diff('m',k,k+'無視');
-const b=diff('e',k,k+'無視');
-row(k==='守護'?'守護上限':k,
-a===null?null:clamp(a,cap),
-b===null?null:clamp(b,cap),'%');
-
-if(a!==null){
-if(a>=cap){
-strengths.push(k+'：この相手に対して上限'+cap+'％に到達しています。');
-}else{
-tips.push(k+'：上限まであと'+fmt(cap-a)+'ポイントです。');
-}
-}
-}
-
-row('全般ダメ差',
-diff('m','全般ダメボーナス','全般ダメ軽減'),
-diff('e','全般ダメボーナス','全般ダメ軽減'));
-
-row('防御貫通差',
-diff('m','防御貫通','ブロック'),
-diff('e','防御貫通','ブロック'),'万');
-
-row('冷却短縮',
-val('m','冷却短縮'),
-val('e','冷却短縮'),'%');
-
-row('急速',
-val('m','急速'),
-val('e','急速'),'%');
-
-h+='</table>';
-
-h+='<div style="background:#fbe3e9;border-radius:16px;padding:16px;margin-top:18px">';
-h+='<h3>🌱 強化候補</h3>';
-h+=tips.length?tips.map(t=>'<p>・'+t+'</p>').join(''):'<p>確認できた範囲で不足項目はありません。</p>';
-h+='</div>';
-
-h+='<div style="background:#e3efdf;border-radius:16px;padding:16px;margin-top:14px">';
-h+='<h3>🌷 あなたの強み</h3>';
-h+=strengths.length?strengths.map(t=>'<p>・'+t+'</p>').join(''):'<p>確認できた範囲では該当項目がありません。</p>';
-h+='</div>';
-
-h+='<p class="note">優位・劣位は項目ごとの数値比較です。発生率や実際のダメージ倍率、勝敗を示すものではありません。発生しない場合、対応する追加ダメージ効果は活かせません。守護は最大軽減効果の上限です。全般ダメ・防御貫通は参考差分です。騎乗・衣装・神器などの別枠効果は含みません。</p>';
-
-out.innerHTML=h;
-};
-
-$('confirmed').onchange=window.diagnose;
-</script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-<script>
-(function(){
-const result=document.getElementById('diagnosis');
-const area=document.createElement('div');
-area.style.cssText='margin-top:18px;text-align:center';
-area.hidden=true;
-area.innerHTML=`
-<button id="makeImage" style="width:100%;background:#eee3f8;margin-bottom:10px">
-📸 診断結果を画像にする
-</button>
-<div id="imageMessage"></div>
-<div id="imagePreview"></div>
-<button id="shareResult" hidden style="width:100%;background:#e1eef9;margin-top:10px">
-📤 診断結果を共有する
-</button>
-<a id="saveResult" hidden style="display:block;margin:12px;color:#80609e" download="terakoya-result.png">
-画像ファイルを保存
-</a>
-`;
-result.after(area);
-
-let imageFile=null;
-let imageUrl=null;
-let version=0;
-
-function resetImage(){
-version++;
-imageFile=null;
-if(imageUrl)URL.revokeObjectURL(imageUrl);
-imageUrl=null;
-$('imagePreview').innerHTML='';
-$('imageMessage').textContent='';
-$('shareResult').hidden=true;
-$('saveResult').hidden=true;
-area.hidden=!result.querySelector('table');
-}
-
-new MutationObserver(resetImage).observe(result,{
-childList:true,subtree:true,characterData:true
-});
-
-$('makeImage').onclick=async function(){
-if(!$('confirmed').checked||!result.querySelector('table')){
-return;
-}
-if(!window.html2canvas){
-$('imageMessage').textContent='画像作成機能を読み込めませんでした。再読み込みしてください。';
-return;
-}
-resetImage();
-const current=version;
-this.disabled=true;
-$('imageMessage').textContent='画像を作成しています…';
-
-const sheet=document.createElement('div');
-sheet.style.cssText='position:absolute;left:-10000px;top:0;width:540px;padding:24px;background:#faf6ee;color:#51445e;font-family:system-ui,sans-serif;font-size:16px;';
-sheet.innerHTML=`
-<div style="text-align:center;padding:16px;background:#eee3f8;border-radius:20px">
-<div style="font-size:32px">🐈🌷🐾</div>
-<h2 style="color:#80609e;margin:8px">聖霊伝説 寺子屋</h2>
-<p>戦闘ステータス診断</p>
-</div>
-<div style="background:white;padding:16px;border-radius:20px;margin-top:14px">
-${result.innerHTML}
-</div>
-<div style="text-align:center;font-size:12px;margin-top:20px;color:#80609e">
-🐾 みんなで学んで強くなろう ♡<br>
-wawawaroom ・ 寺子屋<br>
-非公式攻略サイト
-</div>
-`;
-document.body.appendChild(sheet);
-try{
-if(document.fonts)await document.fonts.ready;
-const canvas=await html2canvas(sheet,{
-scale:2,
-backgroundColor:'#faf6ee',
-logging:false,
-windowWidth:650
-});
-const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-if(!blob)throw new Error('画像作成失敗');
-if(current!==version)return;
-imageFile=new File([blob],'terakoya-result.png',{type:'image/png'});
-imageUrl=URL.createObjectURL(blob);
-const img=document.createElement('img');
-img.src=imageUrl;
-img.alt='寺子屋の戦闘診断結果';
-img.style.cssText='width:100%;border-radius:14px;margin-top:12px';
-$('imagePreview').replaceChildren(img);
-$('imageMessage').textContent='画像を長押しすると保存できます。';
-$('saveResult').href=imageUrl;
-$('saveResult').hidden=false;
-$('shareResult').hidden=false;
-}catch(e){
-$('imageMessage').textContent='画像の作成に失敗しました。もう一度お試しください。';
-}finally{
-sheet.remove();
-this.disabled=false;
-}
-};
-
-$('shareResult').onclick=async function(){
-if(!imageFile)return;
-try{
-if(navigator.canShare&&navigator.canShare({files:[imageFile]})){
-await navigator.share({
-files:[imageFile],
-title:'寺子屋・戦闘ステータス診断'
-});
-}else{
-$('imageMessage').textContent='画像を保存してからLINEやDiscordで共有してください。';
-}
-}catch(e){
-if(e.name!=='AbortError'){
-$('imageMessage').textContent='共有できない場合は画像を長押しして保存してください。';
-}
-}
-};
-})();
-</script>
-
-  <script>
-(function(){
-const previousScan=window.scanImages;
-
-function cropWanNumber(img,row,side){
-const w=img.width;
-const h=img.height;
-const left=side==='e'?0.425:0.650;
-const right=side==='e'?0.538:0.750;
-const y=0.3795+row*0.02715;
-const cw=(right-left)*w;
-const ch=0.023*h;
-
-const canvas=document.createElement('canvas');
-canvas.width=Math.round(cw*4)+40;
-canvas.height=Math.round(ch*4)+40;
-
-const ctx=canvas.getContext('2d');
-ctx.fillStyle='white';
-ctx.fillRect(0,0,canvas.width,canvas.height);
-
-ctx.drawImage(
-img,left*w,(y-0.0115)*h,cw,ch,
-20,20,Math.round(cw*4),Math.round(ch*4)
-);
-
-const pixels=ctx.getImageData(
-0,0,canvas.width,canvas.height
-);
-const p=pixels.data;
-
-for(let i=0;i<p.length;i+=4){
-const r=p[i],g=p[i+1],b=p[i+2];
-
-const keep=side==='e'
-?r-g>10&&r-b>8
-:b-r>12&&g-r>4;
-
-const v=keep?0:255;
-p[i]=p[i+1]=p[i+2]=v;
-}
-
-ctx.putImageData(pixels,0,0);
-return canvas;
-}
-
-window.scanImages=async function(){
-if($('readButton').disabled)return;
-
-const inputs=document.querySelectorAll(
-'#scan input[type="file"]'
-);
-
-const first=inputs[0]?.files[0];
-const second=inputs[1]?.files[0];
-
-await previousScan();
-
-if(!first||!second||!window.Tesseract)return;
-
-if(!$('status').textContent.includes('44個の数値を抽出'))return;
-
-$('readButton').disabled=true;
-invalidate();
-
-let worker;
-let count=0;
-
-for(const index of [14,15]){
-for(const side of ['e','m']){
-$(side+index).value='';
-}
-}
-
-try{
-$('status').textContent=
-'防御貫通・ブロックを再読み取り中…';
-
-const img=await loadImage(second);
-
-worker=await Tesseract.createWorker('eng',1);
-
-await worker.setParameters({
-tessedit_pageseg_mode:'7',
-tessedit_char_whitelist:'0123456789.'
-});
-
-for(const index of [14,15]){
-const row=index-11;
-
-for(const side of ['e','m']){
-const canvas=cropWanNumber(img,row,side);
-const result=await worker.recognize(canvas);
-
-const text=result.data.text.trim()
-.replace(/\s/g,'');
-
-const value=Number(text);
-
-$('raw').value+='\n再読取 '+names[index]+' '+side+' '+text;
-
-if(/^\d{1,4}(\.\d{1,2})?$/.test(text)
-&&Number.isFinite(value)
-&&result.data.confidence>=60){
-$(side+index).value=value;
-count++;
-}
-}
-}
-
-$('status').textContent=
-'防御貫通・ブロック '+count+'/4個を再抽出しました。全項目を元画像と照合してください。';
-
-}catch(e){
-$('status').textContent=
-'再読み取りに失敗しました。空欄は手入力してください。';
-}finally{
-if(worker){
-try{await worker.terminate()}catch(e){}
-}
-$('readButton').disabled=false;
-}
-};
-})();
-   </script> 
-<!-- Google Analytics -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-6K1M2KRPXP"></script>
-<script>
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-6K1M2KRPXP', {
-  allow_google_signals: false,
-  allow_ad_personalization_signals: false
-});
-</script>
-
-
-  </body>
+</body>
 </html>
