@@ -251,6 +251,8 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 .gachaFig{position:relative;display:inline-block;line-height:1}
 .gachaFigDeco{position:absolute;right:-.38em;top:-.38em;font-size:.48em;line-height:1;pointer-events:none}
 .gachaFigGold .gachaFigBase{filter:drop-shadow(0 0 5px rgba(255,196,0,.95)) drop-shadow(0 0 12px rgba(255,215,0,.55))}
+@keyframes gachaRainbow{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
+.gachaFigRainbow .gachaFigBase{animation:gachaRainbow 2.8s linear infinite}
 .gachaShelfTitle{font-weight:bold;color:var(--accent-deep);margin:16px 0 8px}
 .gachaShelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .gachaCell{background:#fffdf6;border:1px solid var(--line);border-bottom:5px solid #dcbd8b;border-radius:10px;padding:9px 2px 7px;min-height:86px}
@@ -538,20 +540,20 @@ cheerRender();
 const GACHA_KEY='terakoya_gacha_v1';
 const GACHA_FIGURES=[
  {id:'kokame',  name:'こかめ',        deco:'',   rarity:'ノーマル', w:11},
- {id:'yotsuba', name:'よつばカメ',    deco:'🍀', rarity:'ノーマル', w:11},
- {id:'sakura',  name:'さくらカメ',    deco:'🌸', rarity:'ノーマル', w:11},
- {id:'ichigo',  name:'いちごカメ',    deco:'🍓', rarity:'ノーマル', w:11},
- {id:'onigiri', name:'おにぎりカメ',  deco:'🍙', rarity:'ノーマル', w:11},
- {id:'ribbon',  name:'りぼんカメ',    deco:'🎀', rarity:'ノーマル', w:11},
- {id:'umi',     name:'うみカメ',      deco:'🌊', rarity:'ノーマル', w:11},
- {id:'momiji',  name:'もみじカメ',    deco:'🍁', rarity:'ノーマル', w:11},
- {id:'akausagi',   name:'あかベストうさぎ',    base:'🐰', deco:'🔴', rarity:'ノーマル', w:11},
- {id:'kirakira',name:'きらきらカメ',  deco:'✨', rarity:'レア',     w:4.5},
- {id:'niji',    name:'にじカメ',      deco:'🌈', rarity:'レア',     w:4.5},
- {id:'kiiroiusagi',name:'きいろベストうさぎ',base:'🐰', deco:'🟡', rarity:'レア',     w:4.5},
- {id:'gold',    name:'金のこうらカメ',deco:'👑', rarity:'超レア',   w:1.5, gold:true},
- {id:'tower',   name:'五重塔カメ',    deco:'🗼', rarity:'超レア',   w:1.5},
- {id:'aousagi',    name:'あおベストうさぎ',    base:'🐰', deco:'🔵', rarity:'超レア',   w:1.5}
+ {id:'yotsuba', name:'よつばカメ',    deco:'🍀', rarity:'ノーマル', w:11, tint:'hue-rotate(-15deg) brightness(1.15) saturate(1.35)'},
+ {id:'sakura',  name:'さくらカメ',    deco:'🌸', rarity:'ノーマル', w:11, tint:'hue-rotate(180deg) brightness(1.22) saturate(1.25)'},
+ {id:'ichigo',  name:'いちごカメ',    deco:'🍓', rarity:'ノーマル', w:11, tint:'hue-rotate(235deg) saturate(1.5)'},
+ {id:'onigiri', name:'おにぎりカメ',  deco:'🍙', rarity:'ノーマル', w:11, tint:'saturate(.25) brightness(1.28)'},
+ {id:'ribbon',  name:'りぼんカメ',    deco:'🎀', rarity:'ノーマル', w:11, tint:'hue-rotate(205deg) saturate(1.7)'},
+ {id:'umi',     name:'うみカメ',      deco:'🌊', rarity:'ノーマル', w:11, tint:'hue-rotate(95deg) saturate(1.3)'},
+ {id:'momiji',  name:'もみじカメ',    deco:'🍁', rarity:'ノーマル', w:11, tint:'sepia(.35) hue-rotate(-80deg) saturate(1.5)'},
+ {id:'akausagi',   name:'あかベストうさぎ',    base:'🐰', deco:'🔴', rarity:'ノーマル', w:11, tint:'sepia(.55) saturate(2.4) hue-rotate(-40deg)'},
+ {id:'kirakira',name:'きらきらカメ',  deco:'✨', rarity:'レア',     w:4.5, tint:'brightness(1.3) saturate(1.8)'},
+ {id:'niji',    name:'にじカメ',      deco:'🌈', rarity:'レア',     w:4.5, rainbow:true},
+ {id:'kiiroiusagi',name:'きいろベストうさぎ',base:'🐰', deco:'🟡', rarity:'レア',     w:4.5, tint:'sepia(.5) saturate(2.6) brightness(1.05)'},
+ {id:'gold',    name:'金のこうらカメ',deco:'👑', rarity:'超レア',   w:1.5, gold:true, tint:'sepia(.55) saturate(3.2) hue-rotate(2deg) brightness(1.06) drop-shadow(0 0 5px rgba(255,196,0,.95)) drop-shadow(0 0 12px rgba(255,215,0,.55))'},
+ {id:'tower',   name:'五重塔カメ',    deco:'🗼', rarity:'超レア',   w:1.5, tint:'sepia(.75) saturate(1.15) brightness(.92) hue-rotate(-8deg)'},
+ {id:'aousagi',    name:'あおベストうさぎ',    base:'🐰', deco:'🔵', rarity:'超レア',   w:1.5, tint:'sepia(.55) saturate(2.6) hue-rotate(165deg)'}
 ];
 function gachaLoad(){
   try{
@@ -571,9 +573,10 @@ function gachaTickets(){
   return Math.max(0, Math.floor(cheerLoad()/10) - st.pulled);
 }
 function gachaFigureHTML(f,unknown){
-  const cls='gachaFig'+(f.gold?' gachaFigGold':'')+(unknown?' gachaSilhouette':'');
+  const cls='gachaFig'+(f.gold?' gachaFigGold':'')+(f.rainbow?' gachaFigRainbow':'')+(unknown?' gachaSilhouette':'');
   const deco=f.deco?'<span class="gachaFigDeco" aria-hidden="true">'+f.deco+'</span>':'';
-  return '<span class="'+cls+'"><span class="gachaFigBase">'+(f.base||'🐢')+'</span>'+deco+'</span>';
+  const style=(!unknown&&f.tint)?' style="filter:'+f.tint+'"':'';
+  return '<span class="'+cls+'"><span class="gachaFigBase"'+style+'>'+(f.base||'🐢')+'</span>'+deco+'</span>';
 }
 function gachaRender(){
   const tk=$('gachaTickets'); if(!tk) return;
