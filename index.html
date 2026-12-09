@@ -234,6 +234,31 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 .cheerBtn{font-size:18px}
 .cheerCount{font-size:15px;font-weight:bold;color:var(--accent-deep);margin:12px 0 4px}
 .cheerReset{margin-top:10px;min-height:40px;padding:8px 14px;font-size:13px;background:#fff}
+/* ===== カメガチャ ===== */
+.gachaBox{margin-top:20px;border-top:2px dashed var(--line);padding-top:16px}
+.gachaTitle{font-size:19px;color:var(--accent-deep);margin:0 0 6px}
+.gachaDesc{font-size:14px;margin:0 0 8px}
+.gachaTickets{font-size:16px;font-weight:bold;color:var(--accent-deep);margin:8px 0}
+.gachaBtn{font-size:17px}
+.gachaBtn:disabled{opacity:.45}
+.gachaHint{font-size:13px;color:#8a7f96;margin:8px 0 0;min-height:18px}
+.gachaResult{margin:14px auto 4px;max-width:320px;background:linear-gradient(160deg,#fff8e6,#fdeef4);border:2px solid #f2c14e;border-radius:16px;padding:14px 10px 10px}
+.gachaResultFig{font-size:84px;line-height:1.15}
+.gachaResultFig .gachaFig{font-size:84px}
+.gachaResultName{font-weight:bold;font-size:17px;color:var(--accent-deep);margin:6px 0 2px}
+.gachaResultRare{font-size:13px;margin:0}
+.gachaPop{animation:cheerPop .55s ease}
+.gachaFig{position:relative;display:inline-block;line-height:1}
+.gachaFigDeco{position:absolute;right:-.38em;top:-.38em;font-size:.48em;line-height:1;pointer-events:none}
+.gachaFigGold .gachaFigBase{filter:drop-shadow(0 0 5px rgba(255,196,0,.95)) drop-shadow(0 0 12px rgba(255,215,0,.55))}
+.gachaShelfTitle{font-weight:bold;color:var(--accent-deep);margin:16px 0 8px}
+.gachaShelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gachaCell{background:#fffdf6;border:1px solid var(--line);border-bottom:5px solid #dcbd8b;border-radius:10px;padding:9px 2px 7px;min-height:86px}
+.gachaCell .gachaFig{font-size:38px}
+.gachaCellName{font-size:11px;font-weight:bold;margin-top:5px;line-height:1.3}
+.gachaCellCount{font-size:11px;color:var(--accent-deep);font-weight:bold}
+.gachaSilhouette{filter:brightness(0);opacity:.16}
+.gachaCellUnknown .gachaCellName{color:#b3a89e}
 </style>
 </head>
 <body>
@@ -280,6 +305,20 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <button class="primary cheerBtn" type="button" onclick="cheerTap()">🐢 応援する！</button>
 <p class="cheerCount" id="cheerCount">あなたのスマホでの応援：0回</p>
 <p class="note">応援の回数は、作った人の励みになるよう集計にも送っています（個人が分かる情報は送りません）。カメの育ち具合は、この端末だけに残ります。</p>
+<div class="gachaBox">
+<h3 class="gachaTitle">🎁 カメガチャ</h3>
+<p class="gachaDesc">応援10回ごとにガチャ券1枚がもらえるよ。<br>カメのフィギュアを集めて、棚に並べよう🐢</p>
+<p class="gachaTickets" id="gachaTickets">ガチャ券：あと0枚</p>
+<button class="primary gachaBtn" type="button" id="gachaBtn" onclick="gachaPull()" disabled>🎁 ガチャを引く</button>
+<p class="gachaHint" id="gachaHint"></p>
+<div class="gachaResult" id="gachaResult" hidden>
+<div class="gachaResultFig" id="gachaResultFig"></div>
+<p class="gachaResultName" id="gachaResultName" aria-live="polite"></p>
+<p class="gachaResultRare" id="gachaResultRare"></p>
+</div>
+<p class="gachaShelfTitle" id="gachaShelfTitle">コレクション棚（0/12種）</p>
+<div class="gachaShelf" id="gachaShelf"></div>
+</div>
 <button type="button" class="cheerReset" onclick="cheerReset()">たまごから育て直す（リセット）</button>
 </section>
 
@@ -477,6 +516,7 @@ function cheerPopFx(milestone){
 function cheerTap(){
   const n=cheerLoad()+1;
   cheerSave(n); cheerRender();
+  if(typeof gachaRender==='function') gachaRender();
   const milestone=CHEER_STAGES.some(s=>s.min===n&&n>0);
   cheerPopFx(milestone);
   if(milestone){ const mg=$('cheerMsg'); if(mg) mg.textContent='🎉 '+cheerStageFor(n).msg; }
@@ -485,8 +525,109 @@ function cheerTap(){
 function cheerReset(){
   if(!confirm('カメをたまごから育て直しますか？応援回数は0に戻ります。')) return;
   cheerSave(0); cheerRender();
+  if(typeof gachaRender==='function') gachaRender();
 }
 cheerRender();
+
+/* ================= カメガチャ =================
+   応援10回ごとにガチャ券1枚。引ける残り回数 =
+   floor(累計タップ / 10) − すでに引いた回数 で、過去のタップ分も
+   自動で券になる。引いた回数とフィギュア所持数はこの端末の
+   localStorage だけに保存し、ガチャを引くと GA イベント
+   gacha_pull でも送る。 */
+const GACHA_KEY='terakoya_gacha_v1';
+const GACHA_FIGURES=[
+ {id:'kokame',  name:'こかめ',        deco:'',   rarity:'ノーマル', w:11},
+ {id:'yotsuba', name:'よつばカメ',    deco:'🍀', rarity:'ノーマル', w:11},
+ {id:'sakura',  name:'さくらカメ',    deco:'🌸', rarity:'ノーマル', w:11},
+ {id:'ichigo',  name:'いちごカメ',    deco:'🍓', rarity:'ノーマル', w:11},
+ {id:'onigiri', name:'おにぎりカメ',  deco:'🍙', rarity:'ノーマル', w:11},
+ {id:'ribbon',  name:'りぼんカメ',    deco:'🎀', rarity:'ノーマル', w:11},
+ {id:'umi',     name:'うみカメ',      deco:'🌊', rarity:'ノーマル', w:11},
+ {id:'momiji',  name:'もみじカメ',    deco:'🍁', rarity:'ノーマル', w:11},
+ {id:'kirakira',name:'きらきらカメ',  deco:'✨', rarity:'レア',     w:4.5},
+ {id:'niji',    name:'にじカメ',      deco:'🌈', rarity:'レア',     w:4.5},
+ {id:'gold',    name:'金のこうらカメ',deco:'👑', rarity:'超レア',   w:1.5, gold:true},
+ {id:'tower',   name:'五重塔カメ',    deco:'🗼', rarity:'超レア',   w:1.5}
+];
+function gachaLoad(){
+  try{
+    const o=JSON.parse(localStorage.getItem(GACHA_KEY)||'null');
+    if(o&&typeof o==='object'){
+      const pulled=Math.max(0,parseInt(o.pulled,10)||0);
+      const counts={};
+      if(o.counts&&typeof o.counts==='object'){ for(const f of GACHA_FIGURES){ const c=parseInt(o.counts[f.id],10); if(c>0) counts[f.id]=c; } }
+      return {pulled:pulled,counts:counts};
+    }
+  }catch(e){}
+  return {pulled:0,counts:{}};
+}
+function gachaSave(st){ try{ localStorage.setItem(GACHA_KEY,JSON.stringify(st)); }catch(e){} }
+function gachaTickets(){
+  const st=gachaLoad();
+  return Math.max(0, Math.floor(cheerLoad()/10) - st.pulled);
+}
+function gachaFigureHTML(f,unknown){
+  const cls='gachaFig'+(f.gold?' gachaFigGold':'')+(unknown?' gachaSilhouette':'');
+  const deco=f.deco?'<span class="gachaFigDeco" aria-hidden="true">'+f.deco+'</span>':'';
+  return '<span class="'+cls+'"><span class="gachaFigBase">🐢</span>'+deco+'</span>';
+}
+function gachaRender(){
+  const tk=$('gachaTickets'); if(!tk) return;
+  const st=gachaLoad(), t=gachaTickets();
+  tk.textContent='ガチャ券：あと'+t+'枚';
+  const btn=$('gachaBtn');
+  if(btn) btn.disabled = t<=0;
+  const hint=$('gachaHint');
+  if(hint){
+    if(t>0){ hint.textContent=''; }
+    else{
+      const n=cheerLoad(), rest=10-(n%10);
+      hint.textContent='あと'+rest+'タップで券がもらえるよ🐢';
+    }
+  }
+  const shelf=$('gachaShelf');
+  if(shelf){
+    let kinds=0, h='';
+    for(const f of GACHA_FIGURES){
+      const c=st.counts[f.id]||0;
+      if(c>0){
+        kinds++;
+        h+='<div class="gachaCell">'+gachaFigureHTML(f,false)+'<div class="gachaCellName">'+f.name+'</div><div class="gachaCellCount">×'+c+'</div></div>';
+      }else{
+        h+='<div class="gachaCell gachaCellUnknown">'+gachaFigureHTML(f,true)+'<div class="gachaCellName">？</div><div class="gachaCellCount">　</div></div>';
+      }
+    }
+    shelf.innerHTML=h;
+    const title=$('gachaShelfTitle');
+    if(title) title.textContent='コレクション棚（'+kinds+'/12種）'+(kinds>=12?' コンプリート🎉':'');
+  }
+}
+function gachaDraw(){
+  let total=0; for(const f of GACHA_FIGURES) total+=f.w;
+  let r=Math.random()*total;
+  for(const f of GACHA_FIGURES){ if(r<f.w) return f; r-=f.w; }
+  return GACHA_FIGURES[GACHA_FIGURES.length-1];
+}
+function gachaPull(){
+  if(gachaTickets()<=0) return;
+  const f=gachaDraw();
+  const st=gachaLoad();
+  st.pulled++;
+  st.counts[f.id]=(st.counts[f.id]||0)+1;
+  gachaSave(st);
+  gachaRender();
+  const res=$('gachaResult');
+  if(res){
+    res.hidden=false;
+    $('gachaResultFig').innerHTML=gachaFigureHTML(f,false);
+    $('gachaResultName').textContent=f.name+' が出たよ！'+(st.counts[f.id]>1?'（'+st.counts[f.id]+'こめ）':'');
+    $('gachaResultRare').textContent='レア度：'+f.rarity+(f.rarity==='超レア'?'🎉':f.rarity==='レア'?'✨':'');
+    res.classList.remove('gachaPop'); void res.offsetWidth; res.classList.add('gachaPop');
+  }
+  if(typeof gtag==='function'){ try{ gtag('event','gacha_pull',{event_category:'gacha',figure:f.id,rarity:f.rarity}); }catch(e){} }
+}
+gachaRender();
 
 /* ================= ステータス計算機 ================= */
 function field(id,label,value){
