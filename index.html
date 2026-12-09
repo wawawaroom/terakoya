@@ -3889,7 +3889,8 @@ async function scanSoudan(){
    pow は {e,m}（総戦闘力・兆、無い側は null）。
    返すのは {verdict（総評の一言）, cntM/cntE（勝ってる項目の数）,
    topWins（特に効いている勝ち項目）, factors（負けそうな要素）,
-   typeLine（締めの相手タイプ）}。
+   nextHead/nextText（次の一歩、または強みの肯定）,
+   typeLine（締めの前向きな一言）}。
    負けそうな要素は「相手の攻撃側の値 ＞ 自分の対応する防御側の値」
    のときだけ挙げる（その項目で相手が上回っているだけでは挙げない）。 */
 function soudanJudge(e,m,pow){
@@ -3909,40 +3910,62 @@ function soudanJudge(e,m,pow){
   const topWins=winItems.slice(0,3);
   /* --- 負けそうな要素（対応関係で判定） --- */
   const factors=[];
-  const F=(cat,text)=>factors.push({cat:cat,text:text});
-  if(powOk&&pow.e>=pow.m*1.1) F('power','総戦闘力で大きく差がついています（相手 '+fmt(pow.e)+'兆 ／ あなた '+fmt(pow.m)+'兆）。ステータス全体の下地で押されやすい相手でした。');
+  /* gap は「あとどれくらいで並べたか」の目安（相手側÷自分の対応値の超過率）。
+     締めや次の一歩で一番惜しかった要因を選ぶためだけに使う。close は
+     その要因であと少しだった自分の項目名、diff は数値の差分。 */
+  const F=(cat,text,gap,close,diff)=>factors.push({cat:cat,text:text,gap:gap,close:close,diff:diff});
+  if(powOk&&pow.e>=pow.m*1.1) F('power','総戦闘力で差がついています（相手 '+fmt(pow.e)+'兆 ／ あなた '+fmt(pow.m)+'兆）。今回は相手の数字が全体的に高めで、合計の差が出やすかったかも。',(pow.e-pow.m)/pow.m,'総戦闘力',pow.e-pow.m);
   for(const k of ['会心','破撃','破霊']){
-    if(pair(k,k+'抵抗')&&e[k]>m[k+'抵抗']) F(k,'相手の'+k+'（'+fmt(e[k])+'）が、あなたの'+k+'抵抗（'+fmt(m[k+'抵抗'])+'）を上回っています。'+k+'を通されやすかったかも。');
+    if(pair(k,k+'抵抗')&&e[k]>m[k+'抵抗']) F(k,'相手の'+k+'（'+fmt(e[k])+'）が、あなたの'+k+'抵抗（'+fmt(m[k+'抵抗'])+'）を上回っています。'+k+'を通されやすかったかも。',(e[k]-m[k+'抵抗'])/m[k+'抵抗'],k+'抵抗',e[k]-m[k+'抵抗']);
   }
-  if(pair('回避','回避無視')&&e['回避']>m['回避無視']) F('kaihi','相手の回避（'+fmt(e['回避'])+'）が、あなたの回避無視（'+fmt(m['回避無視'])+'）を上回っています。攻撃が当たらなかったのかも。');
-  if(pair('回避無視','回避')&&e['回避無視']>m['回避']) F('kaihimushi','相手の回避無視（'+fmt(e['回避無視'])+'）が、あなたの回避（'+fmt(m['回避'])+'）を上回っています。自分の回避が機能していなかったかも。');
-  if(pair('守御無視','守御')&&e['守御無視']>m['守御']) F('shugomushi','相手の守御無視（'+fmt(e['守御無視'])+'）が、あなたの守御（'+fmt(m['守御'])+'）を上回っています。守御を貫かれていたかも。');
-  if(pair('全般ダメボーナス','全般ダメ軽減')&&e['全般ダメボーナス']>m['全般ダメ軽減']) F('zenpan','相手の全般ダメボーナス（'+fmt(e['全般ダメボーナス'])+'）が、あなたの全般ダメ軽減（'+fmt(m['全般ダメ軽減'])+'）を上回っています。火力で押されていたかも。');
-  if(pair('冷却短縮','冷却短縮')&&e['冷却短縮']>m['冷却短縮']) F('reikyaku','相手の冷却短縮（'+fmt(e['冷却短縮'])+'）が、あなたの冷却短縮（'+fmt(m['冷却短縮'])+'）を上回っています。スキルの回転で押されていたかも。');
-  if(pair('急速','急速')&&e['急速']>m['急速']) F('kyusoku','相手の急速（'+fmt(e['急速'])+'）が、あなたの急速（'+fmt(m['急速'])+'）を上回っています。手数で押されていたかも。');
+  if(pair('回避','回避無視')&&e['回避']>m['回避無視']) F('kaihi','相手の回避（'+fmt(e['回避'])+'）が、あなたの回避無視（'+fmt(m['回避無視'])+'）を上回っています。攻撃が当たらなかったのかも。',(e['回避']-m['回避無視'])/m['回避無視'],'回避無視',e['回避']-m['回避無視']);
+  if(pair('回避無視','回避')&&e['回避無視']>m['回避']) F('kaihimushi','相手の回避無視（'+fmt(e['回避無視'])+'）が、あなたの回避（'+fmt(m['回避'])+'）を上回っています。自分の回避が機能していなかったかも。',(e['回避無視']-m['回避'])/m['回避'],'回避',e['回避無視']-m['回避']);
+  if(pair('守御無視','守御')&&e['守御無視']>m['守御']) F('shugomushi','相手の守御無視（'+fmt(e['守御無視'])+'）が、あなたの守御（'+fmt(m['守御'])+'）を上回っています。守御を貫かれていたかも。',(e['守御無視']-m['守御'])/m['守御'],'守御',e['守御無視']-m['守御']);
+  if(pair('全般ダメボーナス','全般ダメ軽減')&&e['全般ダメボーナス']>m['全般ダメ軽減']) F('zenpan','相手の全般ダメボーナス（'+fmt(e['全般ダメボーナス'])+'）が、あなたの全般ダメ軽減（'+fmt(m['全般ダメ軽減'])+'）を上回っています。火力で押されていたかも。',(e['全般ダメボーナス']-m['全般ダメ軽減'])/m['全般ダメ軽減'],'全般ダメ軽減',e['全般ダメボーナス']-m['全般ダメ軽減']);
+  if(pair('冷却短縮','冷却短縮')&&e['冷却短縮']>m['冷却短縮']) F('reikyaku','相手の冷却短縮（'+fmt(e['冷却短縮'])+'）が、あなたの冷却短縮（'+fmt(m['冷却短縮'])+'）を上回っています。スキルの回転で押されていたかも。',(e['冷却短縮']-m['冷却短縮'])/m['冷却短縮'],'冷却短縮',e['冷却短縮']-m['冷却短縮']);
+  if(pair('急速','急速')&&e['急速']>m['急速']) F('kyusoku','相手の急速（'+fmt(e['急速'])+'）が、あなたの急速（'+fmt(m['急速'])+'）を上回っています。手数で押されていたかも。',(e['急速']-m['急速'])/m['急速'],'急速',e['急速']-m['急速']);
   /* --- 総評の一言 --- */
   const score=cntM-cntE;
   let verdict;
   if(cntM+cntE===0) verdict='比べられる項目がまだ少ないよ。相手と自分の両方の数値が入ると、もっとちゃんと答えられるよ。';
   else if(score>=5) verdict='数字で見る限り、次もあなたの方が分があると思うよ';
   else if(score>=2) verdict='数字で見る限り、あなたの方が少し分があると思うよ';
-  else if(score<=-5) verdict='数字で見る限り、相手が上だったみたい';
-  else if(score<=-2) verdict='数字で見る限り、相手が少し上だったみたい';
+  else if(score<=-5) verdict='数字で見る限り、今回は相手の方が上だったみたい'+(cntM>0?'。でも、あなたが勝てている項目もあるよ':'');
+  else if(score<=-2) verdict='数字で見る限り、相手が少し上だったみたい'+(cntM>0?'。でも、あなたが勝てている項目もあるよ':'');
   else verdict='数字で見る限り、かなりいい勝負だったみたい';
-  /* --- 締め：相手のタイプまとめ --- */
-  const traitOf={kaihi:'回避',reikyaku:'回転',kyusoku:'手数',shugomushi:'貫通',zenpan:'火力',kaihimushi:'回避潰し','会心':'会心','破撃':'破撃','破霊':'破霊'};
-  const prio=['kaihi','reikyaku','kyusoku','shugomushi','zenpan','kaihimushi','会心','破撃','破霊'];
-  const traits=[];
-  for(const c of prio){ if(factors.some(f=>f.cat===c)&&traitOf[c]&&!traits.includes(traitOf[c])) traits.push(traitOf[c]); }
+  /* --- 次の一歩（モチベ上げ） ---
+     一番差が小さかった要因が届きそうな範囲なら「あと△で並べる」
+     という具体的な到達イメージを示す。届きそうなものが無ければ、
+     勝てている項目を強みとして肯定する。 */
+  const cands=factors.filter(f=>f.cat!=='power');
+  const closest=cands.length?cands.reduce((a,b)=>((b.gap===undefined?Infinity:b.gap)<(a.gap===undefined?Infinity:a.gap)?b:a),cands[0]):null;
+  let nextHead=null, nextText=null;
+  if(closest&&closest.gap<=0.5){
+    nextHead='🎯 次の一歩';
+    nextText=closest.close+'をあと'+fmt(closest.diff)+'くらい伸ばせたら、ここは並べるよ';
+  }else if(topWins.length){
+    nextHead='💪 あなたの強み';
+    nextText='あなたの強みは'+topWins[0].name+'。ここは自信持ってね';
+  }else if(closest){
+    nextHead='🎯 次の一歩';
+    nextText='まずは'+closest.close+'から少しずつ詰めていこう';
+  }
+  /* --- 締め：前向きな一言 ---
+     負けて落ち込んで相談に来た人に、相手の方が格が上だと
+     言い切るような締めはしない。要因があるときは一番差が小さかった
+     （惜しかった）所を挙げて希望が持てる形にし、総戦闘力で
+     大きく離されたときは勝てている項目に触れて締める。 */
   let typeLine;
-  if(factors.some(f=>f.cat==='power')) typeLine='総戦闘力からして、格上の相手だったよ';
-  else if(traits.length){
-    const head=score>0?'格下だけど':(score<0?'格上だし':'実力は互角だけど');
-    const tail=score>0?'で粘られるタイプ':(score<0?'で押してくるタイプ':'で油断できないタイプ');
-    typeLine=head+traits.slice(0,2).join('と')+tail+'だよ';
+  if(factors.some(f=>f.cat==='power')){
+    typeLine=cntM>0
+      ?'今回は相手の数字が全体的に高めだったけど、あなたが勝ててる項目も'+cntM+'個あるよ'
+      :'今回は相手の数字が全体的に高めだったね。次に向けて、要因を1つずつ詰めていこう';
+  }
+  else if(closest){
+    typeLine='一番惜しかったのは'+closest.close+'。あと少しで並ぶところだったよ';
   }
   else typeLine='ステ比較では、特に崩されやすい所が見当たらない相手だよ';
-  return {factors:factors,topWins:topWins,cntM:cntM,cntE:cntE,verdict:verdict,typeLine:typeLine};
+  return {factors:factors,topWins:topWins,cntM:cntM,cntE:cntE,verdict:verdict,typeLine:typeLine,nextHead:nextHead,nextText:nextText};
 }
 function soudanReadInputs(){
   const num=id=>{ const v=$(id).value.trim(); if(v==='') return null; const n=Number(v); return isFinite(n)?n:null; };
@@ -3986,7 +4009,7 @@ function answerSoudan(force){
     /* 2. 勝ってる項目の数と、特に効いている勝ち項目 */
     h+='<h3>🌱 勝ってる項目はあなた'+r.cntM+'個・相手'+r.cntE+'個</h3>';
     if(r.topWins.length){
-      h+='<p>特に効いているのはこのあたり：</p><ul>'+r.topWins.map(w=>'<li>'+w.name+'：あなた '+fmt(w.mine)+w.unit+' ／ 相手 '+fmt(w.foe)+w.unit+'</li>').join('')+'</ul>';
+      h+='<p>中でも、あなたの強みと言えるのはこのあたり：</p><ul>'+r.topWins.map(w=>'<li>'+w.name+'：あなた '+fmt(w.mine)+w.unit+' ／ 相手 '+fmt(w.foe)+w.unit+'</li>').join('')+'</ul>';
     }
     /* 3. 負けそうな要素 */
     h+='<h3>🔍 負けそうな要素</h3>';
@@ -3995,7 +4018,11 @@ function answerSoudan(force){
     }else{
       h+='<p>ステ比較では大きな差は見当たらないよ。スキルや式神、運の要素が大きかったのかもしれないね。</p>';
     }
-    /* 4. 締め：相手のタイプ */
+    /* 4. 次の一歩（届きそうな要因への提案、または強みの肯定） */
+    if(r.nextText){
+      h+='<h3>'+r.nextHead+'</h3><p>'+r.nextText+'</p>';
+    }
+    /* 5. 締め：前向きな一言 */
     h+='<p class="sdType">'+r.typeLine+'</p>';
   }
   h+='</div>';
