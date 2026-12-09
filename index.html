@@ -316,7 +316,7 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <p class="gachaResultName" id="gachaResultName" aria-live="polite"></p>
 <p class="gachaResultRare" id="gachaResultRare"></p>
 </div>
-<p class="gachaShelfTitle" id="gachaShelfTitle">コレクション棚（0/12種）</p>
+<p class="gachaShelfTitle" id="gachaShelfTitle">コレクション棚（0/15種）</p>
 <div class="gachaShelf" id="gachaShelf"></div>
 </div>
 <button type="button" class="cheerReset" onclick="cheerReset()">たまごから育て直す（リセット）</button>
@@ -545,10 +545,13 @@ const GACHA_FIGURES=[
  {id:'ribbon',  name:'りぼんカメ',    deco:'🎀', rarity:'ノーマル', w:11},
  {id:'umi',     name:'うみカメ',      deco:'🌊', rarity:'ノーマル', w:11},
  {id:'momiji',  name:'もみじカメ',    deco:'🍁', rarity:'ノーマル', w:11},
+ {id:'akausagi',   name:'あかベストうさぎ',    base:'🐰', deco:'🔴', rarity:'ノーマル', w:11},
  {id:'kirakira',name:'きらきらカメ',  deco:'✨', rarity:'レア',     w:4.5},
  {id:'niji',    name:'にじカメ',      deco:'🌈', rarity:'レア',     w:4.5},
+ {id:'kiiroiusagi',name:'きいろベストうさぎ',base:'🐰', deco:'🟡', rarity:'レア',     w:4.5},
  {id:'gold',    name:'金のこうらカメ',deco:'👑', rarity:'超レア',   w:1.5, gold:true},
- {id:'tower',   name:'五重塔カメ',    deco:'🗼', rarity:'超レア',   w:1.5}
+ {id:'tower',   name:'五重塔カメ',    deco:'🗼', rarity:'超レア',   w:1.5},
+ {id:'aousagi',    name:'あおベストうさぎ',    base:'🐰', deco:'🔵', rarity:'超レア',   w:1.5}
 ];
 function gachaLoad(){
   try{
@@ -570,7 +573,7 @@ function gachaTickets(){
 function gachaFigureHTML(f,unknown){
   const cls='gachaFig'+(f.gold?' gachaFigGold':'')+(unknown?' gachaSilhouette':'');
   const deco=f.deco?'<span class="gachaFigDeco" aria-hidden="true">'+f.deco+'</span>':'';
-  return '<span class="'+cls+'"><span class="gachaFigBase">🐢</span>'+deco+'</span>';
+  return '<span class="'+cls+'"><span class="gachaFigBase">'+(f.base||'🐢')+'</span>'+deco+'</span>';
 }
 function gachaRender(){
   const tk=$('gachaTickets'); if(!tk) return;
@@ -600,7 +603,7 @@ function gachaRender(){
     }
     shelf.innerHTML=h;
     const title=$('gachaShelfTitle');
-    if(title) title.textContent='コレクション棚（'+kinds+'/12種）'+(kinds>=12?' コンプリート🎉':'');
+    if(title) title.textContent='コレクション棚（'+kinds+'/'+GACHA_FIGURES.length+'種）'+(kinds>=GACHA_FIGURES.length?' コンプリート🎉':'');
   }
 }
 function gachaDraw(){
