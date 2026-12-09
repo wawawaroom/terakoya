@@ -1242,6 +1242,12 @@ async function scanOneImage(worker,img,origImg,fileName){
     const cell=merged[name];
     if(!cell||!cell.bbox) continue;
     const isSynthRow=!!cell.synth;
+    /* 純合成行＝panel パスで候補が一切無く、位置だけから作られた行。
+       この画像に写っていない項目の行であり得るため、再読での採用には
+       裏付けを要求する（下の投票後チェック）。候補を持つ行（alt パス
+       のみで読めた行など）は通常の行として扱う。 */
+    const pureSynth=isSynthRow&&cell.e.length===0&&cell.m.length===0;
+    let synthLabelOk=false;
     const scale=panel.w/1600;
     const y0=cell.bbox.y0*scale, chh=(cell.bbox.y1-cell.bbox.y0)*scale;
     const rect={x:panel.x,y:Math.max(0,Math.round(panel.y+y0-chh*0.3)),w:panel.w,h:Math.round(chh*1.6)};
@@ -1253,7 +1259,7 @@ async function scanOneImage(worker,img,origImg,fileName){
     const ctx=rowB3.getContext('2d'); ctx.drawImage(rowB,0,0,rowB3.width,rowB3.height);
     releaseCanvas(rowB);
     await worker.setParameters({tessedit_pageseg_mode:'7'});
-    for(const cnv of [rowC,rowB3]){
+    for(const [cnv,csrc] of [[rowC,'rc'],[rowB3,'rb']]){
       const r=await worker.recognize(cnv);
       $('raw').value+='再読 '+name+': '+(r.data.text||'').trim()+'\n';
       for(const line of r.data.lines||[]){
@@ -1265,8 +1271,8 @@ async function scanOneImage(worker,img,origImg,fileName){
            ラベルが別の項目として明確に読めたら、その行は別の項目の
            行なので数字を収穫しない（ズレた合成行が誤値を作るのを
            防ぐ）。ラベルが読めない場合は位置を信じて収穫する。 */
-        if(isSynthRow){ const bn2=bestName(nameText); if(bn2&&bn2.index!==names.indexOf(name)&&bn2.score>=0.6){ $('raw').value+='再読 '+name+': ラベルが別の項目（'+names[bn2.index]+'）と読めたため、この行の数字は採用しません\n'; continue; } }
-        cell.e.push(...cands.e); cell.m.push(...cands.m);
+        if(isSynthRow){ const bn2=bestName(nameText); if(bn2&&bn2.score>=0.6){ if(bn2.index!==names.indexOf(name)){ $('raw').value+='再読 '+name+': ラベルが別の項目（'+names[bn2.index]+'）と読めたため、この行の数字は採用しません\n'; continue; } synthLabelOk=true; } }
+        if(isSynthRow){ for(const s of ['e','m']) for(const c of cands[s]) cell[s].push({...c,src:csrc}); } else { cell.e.push(...cands.e); cell.m.push(...cands.m); }
         /* parsePassと同じく行テキスト全体からの抽出も投票に加える
            （単語単位だけでは票が足りず、誤った panel 読みを覆せない） */
         const ltoks=[]; const lre=/(\d+(?:\.\d+)?)\s*(%|万)?/g; let lmm;
@@ -1279,7 +1285,7 @@ async function scanOneImage(worker,img,origImg,fileName){
             ltoks.push({value:v,digits:String(v).replace('.',''),hasDot:lmm[1].includes('.'),suffix:suf,clean:!!suf,fragment:false,conf:line.confidence||0});
           }
         }
-        if(ltoks.length>=2){ cell.e.push(ltoks[0]); cell.m.push(ltoks[1]); }
+        if(ltoks.length>=2){ if(isSynthRow){ cell.e.push({...ltoks[0],src:csrc}); cell.m.push({...ltoks[1],src:csrc}); } else { cell.e.push(ltoks[0]); cell.m.push(ltoks[1]); } }
       }
     }
     await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.%'});
@@ -1295,7 +1301,7 @@ async function scanOneImage(worker,img,origImg,fileName){
       const sv=sepValue(r.data.text);
       if(sv){
         const v=parseFloat(sv);
-        cell[side].push({value:v,digits:String(v).replace('.',''),hasDot:true,suffix:'%',clean:true,fragment:false,sep:true,conf:r.data.confidence||0});
+        cell[side].push({value:v,digits:String(v).replace('.',''),hasDot:true,suffix:'%',clean:true,fragment:false,sep:true,...(isSynthRow?{src:'s3'}:{}),conf:r.data.confidence||0});
         $('raw').value+='色分離再読 '+name+' '+side+': '+(r.data.text||'').trim()+'\n';
       }
       /* 色分離の2回目：4倍・数字ホワイトリストなし。3倍＋ホワイトリスト
@@ -1313,7 +1319,7 @@ async function scanOneImage(worker,img,origImg,fileName){
       const sv4=sepValue(r4.data.text);
       if(sv4){
         const v=parseFloat(sv4);
-        cell[side].push({value:v,digits:String(v).replace('.',''),hasDot:true,suffix:'%',clean:true,fragment:false,sep:true,conf:r4.data.confidence||0});
+        cell[side].push({value:v,digits:String(v).replace('.',''),hasDot:true,suffix:'%',clean:true,fragment:false,sep:true,...(isSynthRow?{src:'s4'}:{}),conf:r4.data.confidence||0});
         $('raw').value+='色分離再読x4 '+name+' '+side+': '+(r4.data.text||'').trim()+'\n';
       }
       await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.%'});
@@ -1333,15 +1339,15 @@ async function scanOneImage(worker,img,origImg,fileName){
         const bin4=drawRegion(img,rect,panel.w*4);
         const bctx4=bin4.getContext('2d'); bctx4.drawImage(binS,0,0,bin4.width,bin4.height);
         releaseCanvas(binS);
-        for(const cnv of [gray4,bin4]){
+        for(const [cnv,csrc] of [[gray4,'xg'],[bin4,'xb']]){
           const r=await worker.recognize(cnv);
           $('raw').value+='追加再読 '+name+': '+(r.data.text||'').trim()+'\n';
           for(const line of r.data.lines||[]){
             if(!line.words) continue;
             if(/戦闘|兆/.test(line.text||'')) continue;
             const {nameText,cands}=lineCandidates(line,cnv.width);
-            if(isSynthRow){ const bn2=bestName(nameText); if(bn2&&bn2.index!==names.indexOf(name)&&bn2.score>=0.6){ $('raw').value+='追加再読 '+name+': ラベルが別の項目（'+names[bn2.index]+'）と読めたため、この行の数字は採用しません\n'; continue; } }
-            cell.e.push(...cands.e); cell.m.push(...cands.m);
+            if(isSynthRow){ const bn2=bestName(nameText); if(bn2&&bn2.score>=0.6){ if(bn2.index!==names.indexOf(name)){ $('raw').value+='追加再読 '+name+': ラベルが別の項目（'+names[bn2.index]+'）と読めたため、この行の数字は採用しません\n'; continue; } synthLabelOk=true; } }
+            if(isSynthRow){ for(const s of ['e','m']) for(const c of cands[s]) cell[s].push({...c,src:csrc}); } else { cell.e.push(...cands.e); cell.m.push(...cands.m); }
             const ltoks=[]; const lre=/(\d+(?:\.\d+)?)\s*(%|万)?/g; let lmm;
             while((lmm=lre.exec(line.text||''))!==null){
               const suf=lmm[2]||'';
@@ -1352,7 +1358,7 @@ async function scanOneImage(worker,img,origImg,fileName){
                 ltoks.push({value:v,digits:String(v).replace('.',''),hasDot:lmm[1].includes('.'),suffix:suf,clean:!!suf,fragment:false,conf:line.confidence||0});
               }
             }
-            if(ltoks.length>=2){ cell.e.push(ltoks[0]); cell.m.push(ltoks[1]); }
+            if(ltoks.length>=2){ if(isSynthRow){ cell.e.push({...ltoks[0],src:csrc}); cell.m.push({...ltoks[1],src:csrc}); } else { cell.e.push(ltoks[0]); cell.m.push(ltoks[1]); } }
           }
         }
         releaseCanvas(gray4); releaseCanvas(bin4);
@@ -1422,7 +1428,24 @@ async function scanOneImage(worker,img,origImg,fileName){
         continue;
       }
       if(v&&v.contested&&!exempt) (contestedBlank[name] ||= new Map()).set(side,v.value);
-      if(acceptVal(name,v)&&(!v.contested||exempt)) results[name][side]=v.value;
+      if(acceptVal(name,v)&&(!v.contested||exempt)){
+        /* 純合成行の裏付けチェック：この画像で検出されず位置だけから
+           作った行の再読は、推定位置がパネル下のフッターや背景に
+           当たると、そこにある文字の断片を数字として拾ってしまう
+           （実機で、1枚目に写っていない破霊ブロック（相手）に
+           「2.2」が入り、先勝ちで2枚目の正しい値を上書きできなく
+           なった）。採用は、再読でラベルが対象項目と一致した場合、
+           または独立した複数の読み（カラー行/二値化行/色分離/追加
+           再読）が同じ値で一致し、数字列が3桁以上の場合だけにする。
+           裏付けが無ければ空欄のまま救済フェーズに委ねる。 */
+        let synthOk=true;
+        if(pureSynth&&!synthLabelOk){
+          const wsrc=new Set(cell[side].filter(c=>c.digits===v.digits).map(c=>c.src));
+          synthOk=wsrc.size>=2&&v.digits.length>=3;
+        }
+        if(synthOk) results[name][side]=v.value;
+        else { delete results[name][side]; $('raw').value+='合成行の裏付けが弱いため採用しません: '+name+' '+side+' = '+v.value+'\n'; }
+      }
       else if(v) delete results[name][side]; /* 割れた読みは誤値防止のため空欄に戻す */
     }
     /* この行の再読用キャンバスは行ごとに解放する（最大16行分が
@@ -1476,8 +1499,14 @@ async function scanOneImage(worker,img,origImg,fileName){
         const bctx=wideB.getContext('2d'); bctx.drawImage(binR,0,0,wideB.width,wideB.height);
         releaseCanvas(binR);
         const cell={e:[],m:[]};
+        /* 救済の裏付け追跡：候補に出所（カラー/二値化のどちらの読みか）を
+           持たせ、ラベルが対象項目と一致した行から得た数字列を記録する。
+           採用時の裏付けチェック（下記）で使う。 */
+        const nmDigits={e:new Set(),m:new Set()};
         await worker.setParameters({tessedit_pageseg_mode:'6'});
+        let cnvIdx=0;
         for(const cnv of [wideC,wideB]){
+          const csrc='r'+(cnvIdx++);
           const rr=await worker.recognize(cnv);
           /* 総戦闘力のヘッダー行は絶対に拾わない。実機（Safari）では
              ラベルと数字が別の行に分かれて読まれることがあり、「戦闘」を
@@ -1499,7 +1528,7 @@ async function scanOneImage(worker,img,origImg,fileName){
             const bn=bestName(nameText);
             /* ラベルが対象項目と一致した行は、その項目の行として採用する
                （従来は上側の行だけだったが、一致の根拠は上下で変わらない）。 */
-            if(bn&&bn.index===idx&&bn.score>=0.6){ cell.e.push(...cands.e); cell.m.push(...cands.m); nameMatched=true; continue; }
+            if(bn&&bn.index===idx&&bn.score>=0.6){ for(const s of ['e','m']) for(const c of cands[s]){ cell[s].push({...c,src:csrc}); nmDigits[s].add(c.digits); } nameMatched=true; continue; }
             if(bn&&bn.index!==idx&&!prefixKin(bn.index,idx)) continue; /* 別の項目と分かる行は拾わない（前方一致ファミリーは幾何で競わせる） */
             const lcy=(line.bbox.y0+line.bbox.y1)/2, dist=Math.abs(lcy-cnv.height/2);
             if(dist<bestDist){ bestDist=dist; bestLine=cands; }
@@ -1508,7 +1537,7 @@ async function scanOneImage(worker,img,origImg,fileName){
              切り出し内でもラベルが読めなかった場合は、中心に一番近い行を
              採用する。総戦闘力の行は約2行分上にあり、中心から0.32*高さの
              範囲には入らないため、誤って拾うことはない。 */
-          if(bestLine&&bestDist<=cnv.height*0.32&&(!requireName||!nameMatched)){ cell.e.push(...bestLine.e); cell.m.push(...bestLine.m); }
+          if(bestLine&&bestDist<=cnv.height*0.32&&(!requireName||!nameMatched)){ for(const s of ['e','m']) for(const c of bestLine[s]) cell[s].push({...c,src:csrc}); }
           $('raw').value+='救済再読 '+name+': '+(rr.data.text||'').replace(/\n/g,' ').trim()+'\n';
         }
         /* 割れて空欄にしたセル（contestedBlank）の確定は、色分離読みの
@@ -1567,7 +1596,18 @@ async function scanOneImage(worker,img,origImg,fileName){
              実例があるため）。 */
           const cw=contestedBlank[name]?contestedBlank[name].get(side):undefined;
           if(cw!==undefined&&(!v||v.value!==cw)) continue;
-          if(acceptVal(name,v)&&!v.contested){ if(!results[name]) results[name]={}; results[name][side]=v.value; $('raw').value+='救済で読み取りました: '+name+' '+side+' = '+v.value+'\n'; }
+          if(acceptVal(name,v)&&!v.contested){
+            /* 救済の裏付けチェック：救済は推定位置だけを頼りに読むため、
+               画像に写っていない項目の推定位置（パネル下のフッターや
+               背景の文字）から断片的な数字を拾ってしまうことがある
+               （実機で破霊ブロック（相手）に「2.2」）。通常投票での
+               採用は、ラベルが対象項目と一致した行から得た値か、
+               カラー/二値化の両方の読みが一致した3桁以上の値だけに
+               限る。裏付けが無ければ空欄のままにする（誤値より空欄）。 */
+            const nmOk=nmDigits[side].has(v.digits);
+            if(!nmOk&&!(v.support>=2&&v.digits.length>=3)){ $('raw').value+='救済の裏付けが弱いため採用しません: '+name+' '+side+' = '+v.value+'\n'; continue; }
+            if(!results[name]) results[name]={}; results[name][side]=v.value; $('raw').value+='救済で読み取りました: '+name+' '+side+' = '+v.value+'\n';
+          }
         }
         releaseCanvas(wideC); releaseCanvas(wideB);
       };
