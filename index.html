@@ -1276,6 +1276,165 @@ async function scanOneImage(worker,img,origImg,fileName){
       }
     }
   }
+  /* 最終監査（v22）: 採用された値に 0 が含まれるセルを、原寸画像からの
+     独立した複数方式（色分離×3・×2、二値化行、グレー行）で読み直す。
+     再読ループの色分離ルール（v11/v21）は、再読リストの上限で対象行に
+     届かない場合や、色分離読み自体の劣化（末尾桁落ち・無読み・panel と
+     同じ混同の共有）で発動しないことがあり、実機で 350.91 が素通り
+     した。最終監査は再読ループを通ったかどうかに関係なく、全ての
+     採用セルに効く最後の網とする。方式のどれか1つでも「0→9 置換
+     だけで違う候補」を出したら、そのセルは空欄にする（9側を自動で
+     採用はしない）。ただし2方式以上が同じ9側候補に一致した場合は
+     その候補を確定してよい（救済の色分離確認と同じ考え方）。
+     0↔9 と無関係な読み違いは対象外で、健全な値を空欄化しない。 */
+  {
+    const is09Up=(adopted,cand)=>{
+      const dA=String(adopted).replace('.',''), dC=String(cand).replace('.','');
+      if(dA.length!==dC.length||dA===dC) return false;
+      for(let i=0;i<dA.length;i++){ if(dA[i]===dC[i]) continue; if(dA[i]==='0'&&dC[i]==='9') continue; return false; }
+      return true;
+    };
+    /* 末尾の小数桁が落ちた読み（359.91→359.9）も異議として数える。
+       整数部の桁数は一致が必須で、小数部は短い方に合わせて比べ、
+       違う桁が全て 0→9 なら「9側の疑いあり」とする。この形の読みは
+       値として不完全なので、確定には使わず空欄化の根拠にだけ使う。 */
+    const is09Flex=(adopted,cand)=>{
+      const a=String(adopted), c=String(cand);
+      if(!c.includes('.')) return false;
+      const ai=a.split('.')[0], af=a.split('.')[1]||'';
+      const ci=c.split('.')[0], cf=c.split('.')[1]||'';
+      if(ai.length!==ci.length) return false;
+      let diff=false;
+      for(let i=0;i<ai.length;i++){ if(ai[i]===ci[i]) continue; if(ai[i]==='0'&&ci[i]==='9'){ diff=true; continue; } return false; }
+      const n=Math.min(af.length,cf.length);
+      for(let i=0;i<n;i++){ if(af[i]===cf[i]) continue; if(af[i]==='0'&&cf[i]==='9'){ diff=true; continue; } return false; }
+      if(cf.length>af.length) return false; /* 小数部が長い＝延長読みは対象外 */
+      return diff;
+    };
+    const drawOrig=(rect,outW)=> srcK===1? drawRegion(img,rect,outW) : drawRegion(origImg,{x:Math.round(rect.x*srcK),y:Math.round(rect.y*srcK),w:Math.round(rect.w*srcK),h:Math.round(rect.h*srcK)},Math.round(outW*srcK));
+    const collectRowVals=(data,W,H)=>{
+      const out={e:[],m:[]};
+      for(const line of data.lines||[]){
+        if(!line.words||!line.bbox) continue;
+        const lcy=(line.bbox.y0+line.bbox.y1)/2;
+        if(Math.abs(lcy-H/2)>H*0.35) continue; /* 対象行の帯だけを見る（隣行の値を拾わない） */
+        const {cands}=lineCandidates(line,W);
+        for(const s of ['e','m']) for(const c of cands[s]) out[s].push(c.value);
+        const ltoks=[]; const lre=/(\d+(?:\.\d+)?)\s*(%|万)?/g; let lmm;
+        while((lmm=lre.exec(line.text||''))!==null){
+          const suf=lmm[2]||'';
+          if(suf==='%'||suf==='万'||lmm[1].includes('.')){
+            let v=parseFloat(lmm[1]);
+            const dc=lmm[1].includes('.')?lmm[1].split('.')[1].length:0;
+            if(dc>2)v=Math.floor(v*100)/100;
+            ltoks.push(v);
+          }
+        }
+        if(ltoks.length>=2){ out.e.push(ltoks[0]); out.m.push(ltoks[1]); }
+      }
+      return out;
+    };
+    const auditNames=Object.keys(results).filter(n=>['e','m'].some(s=>results[n][s]!==undefined&&String(results[n][s]).replace('.','').includes('0')));
+    for(const name of auditNames){
+      try{
+        let bboxA=merged[name]&&merged[name].bbox;
+        if(!bboxA&&geom){ const idxA=names.indexOf(name); if(idxA<0) continue; const cyA=geom.refCy+(idxA-geom.refIdx)*geom.pitch; bboxA={x0:0,x1:1600,y0:Math.round(cyA-geom.medH/2),y1:Math.round(cyA+geom.medH/2)}; }
+        if(!bboxA) continue;
+        const scaleA=panel.w/1600;
+        const y0A=bboxA.y0*scaleA, chhA=(bboxA.y1-bboxA.y0)*scaleA;
+        const rectA={x:panel.x,y:Math.max(0,Math.round(panel.y+y0A-chhA*0.3)),w:panel.w,h:Math.round(chhA*1.6)};
+        if(rectA.h<10) continue;
+        const suspectSides=['e','m'].filter(s=>results[name][s]!==undefined&&String(results[name][s]).replace('.','').includes('0'));
+        if(!suspectSides.length) continue;
+        const methodReads={};
+        /* 行方式1: 二値化（閾値160）×4。追加再読で 359.91 を読めた
+           前処理と同条件（縮小画像・閾値160・×4）に揃える。原寸×4 は
+           キャンバス幅が端末の上限に触れうるため、ここだけ縮小画像を使う */
+        try{
+          const binSrcA=binarizeCanvas(drawRegion(img,rectA,panel.w),160);
+          const binBigA=drawRegion(img,rectA,panel.w*4);
+          binBigA.getContext('2d').drawImage(binSrcA,0,0,binBigA.width,binBigA.height);
+          releaseCanvas(binSrcA);
+          await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
+          const rb=await worker.recognize(binBigA);
+          methodReads.bin=collectRowVals(rb.data,binBigA.width,binBigA.height);
+          releaseCanvas(binBigA);
+        }catch(e){ $('raw').value+='最終監査(二値化)失敗: '+name+'\n'; }
+        /* 行方式2: グレー ×2（別スケール） */
+        try{
+          const grayA=drawOrig(rectA,panel.w*2);
+          const rg=await worker.recognize(grayA);
+          methodReads.gray=collectRowVals(rg.data,grayA.width,grayA.height);
+          releaseCanvas(grayA);
+        }catch(e){ $('raw').value+='最終監査(グレー)失敗: '+name+'\n'; }
+        /* 色分離方式: ×3（ホワイトリスト有）・×2（無）。原寸切り出し */
+        for(const side of suspectSides){
+          const mode=side==='e'?'red':'blue';
+          let sepBaseA=null;
+          try{
+            const sepSrcA=drawSepSrc(rectA,panel.w);
+            sepBaseA=colorFilterCanvas(sepSrcA,mode); releaseCanvas(sepSrcA);
+            await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.%'});
+            const sep3A=drawSepSrc(rectA,panel.w*3);
+            sep3A.getContext('2d').drawImage(sepBaseA,0,0,sep3A.width,sep3A.height);
+            const r3=await worker.recognize(sep3A); releaseCanvas(sep3A);
+            const sv3=sepValue(r3.data.text);
+            (methodReads.sep3 ||= {e:[],m:[]})[side]=sv3?[parseFloat(sv3)]:[];
+            await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
+            const sep2A=drawSepSrc(rectA,panel.w*2);
+            sep2A.getContext('2d').drawImage(sepBaseA,0,0,sep2A.width,sep2A.height);
+            const r2=await worker.recognize(sep2A); releaseCanvas(sep2A);
+            const sv2=sepValue(r2.data.text);
+            (methodReads.sep2 ||= {e:[],m:[]})[side]=sv2?[parseFloat(sv2)]:[];
+          }catch(e){ $('raw').value+='最終監査(色分離)失敗: '+name+' '+side+'\n'; }
+          if(sepBaseA) releaseCanvas(sepBaseA);
+        }
+        await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});
+        for(const side of suspectSides){
+          const adopted=results[name][side];
+          if(adopted===undefined) continue;
+          const variantMethods=new Map(); /* 9側候補値 -> それを出した方式の集合 */
+          let flexDissent=false; /* 桁落ちした9側読み（359.9 等）による異議 */
+          const flexMethods=new Set();
+          for(const [method,reads] of Object.entries(methodReads)){
+            for(const cand of (reads[side]||[])){
+              if(is09Up(adopted,cand)){
+                if(!variantMethods.has(cand)) variantMethods.set(cand,new Set());
+                variantMethods.get(cand).add(method);
+              }
+              else if(is09Flex(adopted,cand)){ flexDissent=true; flexMethods.add(method); }
+            }
+          }
+          /* 行方式（bin/gray）が採用値そのものを読めているか。色分離は
+             青数字などで単独で化けることがある（422.09→422.99 の実例:
+             bin/gray は両方とも採用値を正しく読んでいた）ため、異議が
+             色分離方式からだけ出ていて、行方式の両方が採用値を積極的に
+             確認している場合は、採用値を維持する。行方式側からも異議が
+             出ている場合はこの限りではない。 */
+          const rowConfirm=['bin','gray'].filter(m=>methodReads[m]&&(methodReads[m][side]||[]).includes(adopted)).length;
+          const dissentMethods=new Set(flexMethods);
+          for(const methods of variantMethods.values()) for(const m of methods) dissentMethods.add(m);
+          const sepOnlyDissent=dissentMethods.size>0&&[...dissentMethods].every(m=>m==='sep3'||m==='sep2');
+          $('raw').value+='最終監査 '+name+' '+side+' 採用値='+adopted+' bin=['+(((methodReads.bin||{})[side])||[]).join(',')+'] gray=['+(((methodReads.gray||{})[side])||[]).join(',')+'] sep3=['+(((methodReads.sep3||{})[side])||[]).join(',')+'] sep2=['+(((methodReads.sep2||{})[side])||[]).join(',')+']\n';
+          if(!variantMethods.size&&!flexDissent) continue;
+          let confirmVal=null, confirmCount=0, tie=false;
+          for(const [cand,methods] of variantMethods){
+            if(methods.size>confirmCount){ confirmVal=cand; confirmCount=methods.size; tie=false; }
+            else if(methods.size===confirmCount){ tie=true; }
+          }
+          if(confirmCount>=2&&!tie){
+            results[name][side]=confirmVal;
+            $('raw').value+='最終監査で '+confirmCount+' 方式が一致したため確定しました: '+name+' '+side+' = '+confirmVal+'\n';
+          }else if(rowConfirm>=2&&sepOnlyDissent){
+            $('raw').value+='最終監査: 色分離のみの異議で、行方式が採用値 '+adopted+' を確認したため維持します: '+name+' '+side+'\n';
+          }else{
+            delete results[name][side];
+            $('raw').value+='最終監査で 0→9 置換の別読みがあるため空欄にします: '+name+' '+side+' (採用値 '+adopted+', 別読み '+[...variantMethods.keys()].join('/')+(flexDissent?', 桁落ちした9側読みあり':'')+')\n';
+          }
+        }
+      }catch(e){ $('raw').value+='最終監査失敗: '+name+'\n'; }
+    }
+  }
   /* 両側とも空の項目は結果に含めない。合成で作った範囲外の行
      （この画像には写っていない項目）の空オブジェクトが残ると、
      画像間マージで「先勝ち」の空箱が後続画像の実読値を
