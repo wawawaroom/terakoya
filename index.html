@@ -79,6 +79,16 @@ td input{padding:6px!important;font-size:15px!important}
 #missingNotice{background:#fff0f2;border:2px solid #d9536a;border-radius:16px;padding:14px 16px;margin-top:14px}
 #missingNotice .mtitle{font-weight:bold;color:#b03a4e;margin:0 0 6px}
 #missingNotice p{margin:6px 0}
+#sdMissingNotice{background:#fff0f2;border:2px solid #d9536a;border-radius:16px;padding:14px 16px;margin-top:14px}
+#sdMissingNotice .mtitle{font-weight:bold;color:#b03a4e;margin:0 0 6px}
+#sdMissingNotice p{margin:6px 0}
+.sdWarn{background:#fff7e0;border:2px solid #e0a92e;border-radius:16px;padding:14px 16px;margin-top:16px}
+.sdWarn p{margin:4px 0}
+.sdJudge{margin-top:14px}
+.sdJudge ul{margin:8px 0;padding-left:22px;line-height:1.7}
+.sdJudge li{margin:4px 0}
+.sdVerdict{font-size:19px;font-weight:bold;color:var(--accent-deep);margin:10px 0 2px}
+.sdType{font-weight:bold;background:var(--soft-green);border-radius:12px;padding:10px 14px;margin-top:12px}
 td input.missing{border:2px solid #d9536a!important;background:#fff0f2!important}
 td.missing-name{color:#b03a4e;font-weight:bold}
 .blankWarn{background:#fff0f2;border:1px solid #d9536a;border-radius:16px;padding:12px 16px;margin-top:14px}
@@ -373,6 +383,10 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <span class="emoji">⭐</span>星主シミュレーター
 <small>組み合わせの動きを120秒で見る</small>
 </button>
+<button class="tile" style="background:#fdf3e3" onclick="show('soudan')">
+<span class="emoji">🏫</span>相談室
+<small>負けた理由をステ比較で相談</small>
+</button>
 </nav>
 
 <section id="cheerBox" class="panel cheer">
@@ -556,6 +570,48 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 </div>
 </section>
 
+<section id="soudan" class="panel" hidden>
+<button onclick="show('home')">← トップに戻る</button>
+<h2>🏫 相談室</h2>
+<p>対戦で負けちゃった…なんで負けたんだろう？ そんなときは、ゲームの「属性比較」画面のスクショを持ってきてね。ステータスの比較から、負けた要因の候補を一緒に探すよ。</p>
+<input id="sdFiles" type="file" accept="image/*" multiple>
+<button id="sdReadButton" class="primary" onclick="scanSoudan()">画像を読み取る</button>
+<p id="sdStatus" aria-live="polite"></p>
+<p class="note">属性比較のスクショは、まとめて全部選んでください（たいてい2枚に分かれています）。重なっている項目は自動で1つにまとめます。</p>
+<p class="note">画像は端末内で処理します。文字認識プログラムと辞書の取得にはインターネット接続が必要です。</p>
+<p class="note">うまく読み込めないときは、スクショを1枚ずつ選んで試してみてね。1枚目が入ったあと、続けて2枚目を選べば大丈夫だよ。</p>
+<details>
+<summary>読み取った文字を確認</summary>
+<textarea id="sdRaw" rows="8" readonly></textarea>
+</details>
+<h3>読み取り結果・数値修正</h3>
+<div id="sdMissingNotice" hidden>
+<p class="mtitle">⚠️ 読み取れなかった項目があります</p>
+<p id="sdMissingList"></p>
+<p>切れて見えないから、スクショを上げ直すか手入力してください</p>
+<button type="button" onclick="reselectSoudanImages()">📸 スクショを選び直す</button>
+<p class="note">選び直したら「画像を読み取る」を押してください。今入っている数値は消えず、空欄だけを読み直します。空欄の項目は、相談の答えでは「分からない」として扱います。</p>
+</div>
+<p class="note">誤認識や空欄を確認して修正してください。総戦闘力は「兆」の単位、防御貫通とブロックは万単位で入力します。</p>
+<button onclick="clearSoudanRows()">数値をクリア</button>
+<table>
+<thead><tr>
+<th>項目</th>
+<th class="red">相手</th>
+<th class="blue">自分</th>
+</tr></thead>
+<tbody id="sdRows"></tbody>
+</table>
+<button id="sdAnswerBtn" class="primary" onclick="answerSoudan()">🏫 相談する</button>
+<div id="sdBlankGuide" class="blankWarn" hidden>
+<p style="margin:0"><strong>⚠️ ここが読めなかったから、数字を入れてね</strong></p>
+<p id="sdBlankGuideList"></p>
+<p>数字を入れたら、もう一度「相談する」を押してね。空欄のまま答えを出すこともできるよ。その項目は「分からない」として、要因の判定から外します（推測で埋めることはしません）。</p>
+<button type="button" id="sdBlankAnywayBtn" onclick="answerSoudanAnyway()">空欄のまま答えを見る</button>
+</div>
+<div id="soudanAnswer"></div>
+</section>
+
 <div class="footNote">
 <p>このサイトは、ファンが作った非公式の応援サイトです。ゲーム公式とは関係ありません。</p>
 <p>スクショの読み取りはお手伝いのためのもので、数字が読み間違うこともあります。診断の前に、数字が合っているか確認をお願いします。</p>
@@ -574,7 +630,7 @@ const fmt=n=>Number(n.toFixed(2)).toLocaleString('ja-JP');
 const clamp=(n,max)=>Math.min(max,Math.max(0,n));
 
 function show(id){
-  ['home','calc','scan','dictionary','growth','showcase','seishu'].forEach(k=>$(k).hidden=k!==id);
+  ['home','calc','scan','dictionary','growth','showcase','seishu','soudan'].forEach(k=>$(k).hidden=k!==id);
   $('cheerBox').hidden=id!=='home';
   if(id==='growth') renderGrowth();
   window.scrollTo(0,0);
@@ -3637,9 +3693,319 @@ async function saveSeishuCard(btn){
     if(btn) btn.disabled=false;
   }
 }
+/* ================= 相談室 =================
+   対戦で負けた人が「なんで負けたの？」と相談に来るコーナー。
+   属性比較パネルのスクショを、診断と同じ読み取り基盤
+   (scanOneImage) で読み、ステータスの比較だけから負けた
+   要因の候補を答える。総戦闘力はパネル上部のヘッダー行に
+   あるため別途読む（診断側はヘッダーを意図的に拾わない）。 */
+let sdScanDone=false;      /* 一度でも読み取りを実行したか */
+let sdKeepOnRescan=false;  /* 選び直し時は今の数値を消さず空欄だけ読み直す */
+let sdBlankOk=false;       /* 空欄があるまま答えを見る、を本人が選んだか */
+
+function initSoudan(){
+  let h='<tr><td id="sdNpow">総戦闘力（兆）</td>'
+    +'<td><input aria-label="相手の総戦闘力" id="sdEpow" type="number" min="0" step="0.01"></td>'
+    +'<td><input aria-label="自分の総戦闘力" id="sdMpow" type="number" min="0" step="0.01"></td></tr>';
+  h+=names.map((n,i)=>'<tr><td id="sdN'+i+'">'+n+'</td><td><input aria-label="相手の'+n+'" id="sdE'+i+'" type="number" min="0" step="0.01"></td><td><input aria-label="自分の'+n+'" id="sdM'+i+'" type="number" min="0" step="0.01"></td></tr>').join('');
+  $('sdRows').innerHTML=h;
+  $('sdRows').addEventListener('input',()=>{ $('soudanAnswer').innerHTML=''; sdBlankOk=false; $('sdBlankGuide').hidden=true; sdRefreshMissing(); });
+}
+function sdMissingItems(){
+  const list=[];
+  const pe=$('sdEpow').value.trim()==='', pm=$('sdMpow').value.trim()==='';
+  if(pe||pm) list.push({name:'総戦闘力',e:pe,m:pm});
+  names.forEach((n,i)=>{
+    const e=$('sdE'+i).value.trim()==='', m=$('sdM'+i).value.trim()==='';
+    if(e||m) list.push({name:n,e,m});
+  });
+  return list;
+}
+function sdRefreshMissing(){
+  const list=sdMissingItems();
+  const cell=(id,miss)=>{ const el=$(id); if(el) el.classList.toggle('missing', sdScanDone&&miss); };
+  const nm=(id,miss)=>{ const el=$(id); if(el) el.classList.toggle('missing-name', sdScanDone&&miss); };
+  const pe=$('sdEpow').value.trim()==='', pm=$('sdMpow').value.trim()==='';
+  cell('sdEpow',pe); cell('sdMpow',pm); nm('sdNpow',pe||pm);
+  names.forEach((n,i)=>{
+    const e=$('sdE'+i).value.trim()==='', m=$('sdM'+i).value.trim()==='';
+    cell('sdE'+i,e); cell('sdM'+i,m); nm('sdN'+i,e||m);
+  });
+  const notice=$('sdMissingNotice');
+  if(sdScanDone&&list.length){
+    $('sdMissingList').textContent='読み取れなかった項目：'+list.map(missingLabel).join('、');
+    notice.hidden=false;
+  }else{
+    notice.hidden=true;
+  }
+  return list;
+}
+function reselectSoudanImages(){
+  sdKeepOnRescan=true;
+  $('sdFiles').click();
+}
+function clearSoudanRows(){
+  $('sdRows').querySelectorAll('input').forEach(e=>e.value='');
+  $('sdRaw').value='';
+  $('sdStatus').textContent='';
+  $('soudanAnswer').innerHTML='';
+  $('sdBlankGuide').hidden=true;
+  sdBlankOk=false;
+  sdScanDone=false;
+  sdRefreshMissing();
+}
+/* 総戦闘力（ヘッダー行）の読み取り。パネル上部を切り出して
+   「○兆／○億／○万」の数字を左（相手）・右（自分）の順で拾い、
+   単位は兆にそろえる。カラーと二値化の2パスの読みが食い違ったら、
+   誤った数字を入れるくらいなら空欄の原則で採用しない。 */
+function parsePowerText(text){
+  const norm=String(text||'')
+    .replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+    .replace(/(\d)\s*\.\s*(\d)/g,'$1.$2')
+    .replace(/(\d)\s+(?=\d)/g,'$1');
+  const out=[];
+  const re=/(\d+(?:\.\d+)?)\s*(兆|億|万)/g;
+  let mm;
+  while((mm=re.exec(norm))!==null){
+    let v=parseFloat(mm[1]);
+    if(mm[2]==='億') v/=10000;
+    else if(mm[2]==='万') v/=100000000;
+    out.push(v);
+  }
+  return out;
+}
+async function scanSoudanPower(worker,img){
+  const panel=detectPanel(img)||{x:Math.round(img.width*0.10),y:Math.round(img.height*0.25),w:Math.round(img.width*0.80),h:Math.round(img.height*0.40)};
+  const crop={x:panel.x,y:panel.y,w:panel.w,h:Math.round(panel.h*0.30)};
+  const colorC=drawRegion(img,crop,1600);
+  const binC=binarizeCanvas(colorC);
+  const pairs=[];
+  try{
+    await worker.setParameters({tessedit_pageseg_mode:'6'});
+    for(const cnv of [colorC,binC]){
+      try{
+        const r=await worker.recognize(cnv);
+        const vals=parsePowerText(r.data.text||'');
+        if(vals.length>=2) pairs.push([vals[0],vals[1]]);
+      }catch(e){ /* このパスで読めなければ次のパスへ */ }
+    }
+  }finally{
+    releaseCanvas(colorC); releaseCanvas(binC);
+  }
+  if(!pairs.length) return null;
+  const first=pairs[0];
+  for(const p of pairs.slice(1)){
+    if(Math.abs(p[0]-first[0])>0.005||Math.abs(p[1]-first[1])>0.005){
+      $('sdRaw').value+='総戦闘力の読みが割れたため採用しません: '+pairs.map(p=>p.join(' / ')).join(' vs ')+'\n';
+      return null;
+    }
+  }
+  return {e:first[0],m:first[1]};
+}
+async function scanSoudan(){
+  const files=Array.from($('sdFiles').files);
+  if(!files.length){ $('sdStatus').textContent='画像を選択してください'; return; }
+  if(!window.Tesseract){ $('sdStatus').textContent='文字認識機能を読み込めません。通信を確認するか手入力してください。'; return; }
+  $('sdReadButton').disabled=true;
+  const keep=sdKeepOnRescan; sdKeepOnRescan=false;
+  if(keep){ $('sdRaw').value=''; } else { clearSoudanRows(); }
+  sdBlankOk=false;
+  $('sdBlankGuide').hidden=true;
+  /* 診断側の scanOneImage は読み取りログを $('raw') に書く。
+     相談室のログ欄に振り替えるため、読み取り中だけ id を入れ替える。 */
+  const rawScan=$('raw'), rawSd=$('sdRaw');
+  try{
+    $('sdStatus').textContent='文字認識を準備しています…';
+    const onProg=p=>{ $('sdStatus').textContent='画像を読み取り中 '+p+'％'; };
+    let worker=await getWorker(onProg);
+    let total=0;
+    const failedNames=[];
+    rawScan.id='rawScanTmp'; rawSd.id='raw';
+    try{
+      for(let fi=0;fi<files.length;fi++){
+        const fname=files[fi].name||('画像'+(fi+1));
+        $('sdStatus').textContent='読み取り中 '+(fi+1)+'/'+files.length+'枚目…';
+        try{
+          const origImg=await loadImage(files[fi]);
+          const img=shrinkForScan(origImg);
+          try{
+            try{
+              const pow=await scanSoudanPower(worker,img);
+              if(pow){
+                if($('sdEpow').value===''){ $('sdEpow').value=pow.e; total++; }
+                if($('sdMpow').value===''){ $('sdMpow').value=pow.m; total++; }
+              }
+            }catch(e){ /* 総戦闘力が読めなくても項目の読み取りは続ける */ }
+            const res=await scanOneImage(worker,img,origImg,fname);
+            for(const [name,v] of Object.entries(res)){
+              const i=names.indexOf(name); if(i<0) continue;
+              for(const side of ['e','m']){
+                if(v[side]===undefined) continue;
+                const el=$((side==='e'?'sdE':'sdM')+i);
+                if(el.value===''){ el.value=v[side]; total++; }
+                else if(Number(el.value)!==v[side]){
+                  rawSd.value+='重複 '+name+' '+side+': 先に読めた値 '+el.value+' を優先（別の読み '+v[side]+'）\n';
+                }
+              }
+            }
+          }finally{ if(img&&img.tagName==='CANVAS') releaseCanvas(img); }
+        }catch(e){
+          failedNames.push(fname);
+          rawSd.value+='読み取れなかった画像: '+fname+'\n';
+          try{ if(ocrWorker) await ocrWorker.terminate(); }catch(_){ }
+          ocrWorker=null;
+          if(fi<files.length-1){
+            try{ worker=await getWorker(onProg); }
+            catch(_){
+              for(let fj=fi+1;fj<files.length;fj++) failedNames.push(files[fj].name||('画像'+(fj+1)));
+              break;
+            }
+          }
+        }
+      }
+    }finally{
+      rawSd.id='sdRaw'; rawScan.id='raw';
+    }
+    if(failedNames.length===files.length) throw new Error('all images failed');
+    sdScanDone=true;
+    const miss=sdRefreshMissing();
+    let msg;
+    if(miss.length){
+      msg='数値を'+total+'個読み取りました。読み取れなかった項目が'+miss.length+'件あります。下のお知らせを確認してください。';
+    }else{
+      msg='数値を'+total+'個読み取りました。画像と照合し、空欄や誤認識を修正してから「相談する」を押してください。';
+    }
+    if(failedNames.length){
+      msg+=' 読み取れなかった画像があります（'+failedNames.join('、')+'）。その画像だけを選び直して、もう一度「画像を読み取る」を押してください。';
+    }
+    $('sdStatus').textContent=msg;
+  }catch(e){
+    $('sdStatus').textContent='読み取りに失敗しました。手入力でも相談できます。';
+  }finally{
+    $('sdReadButton').disabled=false;
+  }
+}
+/* 相談の判定（純粋関数）。e/m は項目名→数値（無い項目は null）、
+   pow は {e,m}（総戦闘力・兆、無い側は null）。
+   返すのは {verdict（総評の一言）, cntM/cntE（勝ってる項目の数）,
+   topWins（特に効いている勝ち項目）, factors（負けそうな要素）,
+   typeLine（締めの相手タイプ）}。
+   負けそうな要素は「相手の攻撃側の値 ＞ 自分の対応する防御側の値」
+   のときだけ挙げる（その項目で相手が上回っているだけでは挙げない）。 */
+function soudanJudge(e,m,pow){
+  const has=(o,k)=>o[k]!==null&&o[k]!==undefined&&isFinite(o[k]);
+  const pair=(ek,mk)=>has(e,ek)&&has(m,mk);
+  const powOk=pow&&pow.e!==null&&pow.e!==undefined&&pow.m!==null&&pow.m!==undefined;
+  /* --- 項目ごとの単純比較：勝ち数と、特に効いている勝ち項目 --- */
+  const winItems=[];
+  let cntM=0, cntE=0;
+  const pushItem=(name,ev,mv,unit)=>{
+    if(mv>ev){ cntM++; if(ev>0) winItems.push({name:name,mine:mv,foe:ev,ratio:(mv-ev)/ev,unit:unit}); }
+    else if(ev>mv){ cntE++; }
+  };
+  if(powOk) pushItem('総戦闘力',pow.e,pow.m,'兆');
+  for(const n of names) if(has(e,n)&&has(m,n)) pushItem(n,e[n],m[n],WAN_ITEMS.has(n)?'万':'');
+  winItems.sort((a,b)=>b.ratio-a.ratio);
+  const topWins=winItems.slice(0,3);
+  /* --- 負けそうな要素（対応関係で判定） --- */
+  const factors=[];
+  const F=(cat,text)=>factors.push({cat:cat,text:text});
+  if(powOk&&pow.e>=pow.m*1.1) F('power','総戦闘力で大きく差がついています（相手 '+fmt(pow.e)+'兆 ／ あなた '+fmt(pow.m)+'兆）。ステータス全体の下地で押されやすい相手でした。');
+  for(const k of ['会心','破撃','破霊']){
+    if(pair(k,k+'抵抗')&&e[k]>m[k+'抵抗']) F(k,'相手の'+k+'（'+fmt(e[k])+'）が、あなたの'+k+'抵抗（'+fmt(m[k+'抵抗'])+'）を上回っています。'+k+'を通されやすかったかも。');
+  }
+  if(pair('回避','回避無視')&&e['回避']>m['回避無視']) F('kaihi','相手の回避（'+fmt(e['回避'])+'）が、あなたの回避無視（'+fmt(m['回避無視'])+'）を上回っています。攻撃が当たらなかったのかも。');
+  if(pair('回避無視','回避')&&e['回避無視']>m['回避']) F('kaihimushi','相手の回避無視（'+fmt(e['回避無視'])+'）が、あなたの回避（'+fmt(m['回避'])+'）を上回っています。自分の回避が機能していなかったかも。');
+  if(pair('守御無視','守御')&&e['守御無視']>m['守御']) F('shugomushi','相手の守御無視（'+fmt(e['守御無視'])+'）が、あなたの守御（'+fmt(m['守御'])+'）を上回っています。守御を貫かれていたかも。');
+  if(pair('全般ダメボーナス','全般ダメ軽減')&&e['全般ダメボーナス']>m['全般ダメ軽減']) F('zenpan','相手の全般ダメボーナス（'+fmt(e['全般ダメボーナス'])+'）が、あなたの全般ダメ軽減（'+fmt(m['全般ダメ軽減'])+'）を上回っています。火力で押されていたかも。');
+  if(pair('冷却短縮','冷却短縮')&&e['冷却短縮']>m['冷却短縮']) F('reikyaku','相手の冷却短縮（'+fmt(e['冷却短縮'])+'）が、あなたの冷却短縮（'+fmt(m['冷却短縮'])+'）を上回っています。スキルの回転で押されていたかも。');
+  if(pair('急速','急速')&&e['急速']>m['急速']) F('kyusoku','相手の急速（'+fmt(e['急速'])+'）が、あなたの急速（'+fmt(m['急速'])+'）を上回っています。手数で押されていたかも。');
+  /* --- 総評の一言 --- */
+  const score=cntM-cntE;
+  let verdict;
+  if(cntM+cntE===0) verdict='比べられる項目がまだ少ないよ。相手と自分の両方の数値が入ると、もっとちゃんと答えられるよ。';
+  else if(score>=5) verdict='数字で見る限り、次もあなたの方が分があると思うよ';
+  else if(score>=2) verdict='数字で見る限り、あなたの方が少し分があると思うよ';
+  else if(score<=-5) verdict='数字で見る限り、相手が上だったみたい';
+  else if(score<=-2) verdict='数字で見る限り、相手が少し上だったみたい';
+  else verdict='数字で見る限り、かなりいい勝負だったみたい';
+  /* --- 締め：相手のタイプまとめ --- */
+  const traitOf={kaihi:'回避',reikyaku:'回転',kyusoku:'手数',shugomushi:'貫通',zenpan:'火力',kaihimushi:'回避潰し','会心':'会心','破撃':'破撃','破霊':'破霊'};
+  const prio=['kaihi','reikyaku','kyusoku','shugomushi','zenpan','kaihimushi','会心','破撃','破霊'];
+  const traits=[];
+  for(const c of prio){ if(factors.some(f=>f.cat===c)&&traitOf[c]&&!traits.includes(traitOf[c])) traits.push(traitOf[c]); }
+  let typeLine;
+  if(factors.some(f=>f.cat==='power')) typeLine='総戦闘力からして、格上の相手だったよ';
+  else if(traits.length){
+    const head=score>0?'格下だけど':(score<0?'格上だし':'実力は互角だけど');
+    const tail=score>0?'で粘られるタイプ':(score<0?'で押してくるタイプ':'で油断できないタイプ');
+    typeLine=head+traits.slice(0,2).join('と')+tail+'だよ';
+  }
+  else typeLine='ステ比較では、特に崩されやすい所が見当たらない相手だよ';
+  return {factors:factors,topWins:topWins,cntM:cntM,cntE:cntE,verdict:verdict,typeLine:typeLine};
+}
+function soudanReadInputs(){
+  const num=id=>{ const v=$(id).value.trim(); if(v==='') return null; const n=Number(v); return isFinite(n)?n:null; };
+  const e={}, m={};
+  names.forEach((n,i)=>{ e[n]=num('sdE'+i); m[n]=num('sdM'+i); });
+  return {e:e, m:m, pow:{e:num('sdEpow'), m:num('sdMpow')}};
+}
+function answerSoudanAnyway(){ answerSoudan(true); }
+function answerSoudan(force){
+  const out=$('soudanAnswer');
+  const guide=$('sdBlankGuide');
+  const inp=soudanReadInputs();
+  const entered=names.reduce((a,n)=>a+(inp.e[n]!==null?1:0)+(inp.m[n]!==null?1:0),0)+(inp.pow.e!==null?1:0)+(inp.pow.m!==null?1:0);
+  let h='<div class="sdWarn"><p><strong>⚠️ 注意書き ⚠️</strong></p><p>この相談室は、ステータスの比較だけから答えています。スキル・式神・運などは分からないので、負けた要因の「候補」として見てね。</p></div>';
+  if(entered===0){
+    guide.hidden=true;
+    out.innerHTML=h+'<div class="sdJudge"><p>まだ数値が入っていないよ。スクショを読み取るか、上の表に数値を入れてから相談してね。</p></div>';
+    out.scrollIntoView({block:'nearest'});
+    return;
+  }
+  const miss=sdMissingItems();
+  /* 空欄がある場合は、答えを出す前にまず案内を出す。本人が
+     「空欄のまま答えを見る」を選んだときだけ、空欄を
+     「分からない」として判定から外し、答えを出す。 */
+  if(miss.length&&!force){
+    $('sdBlankGuideList').textContent='読めなかった項目：'+miss.map(missingLabel).join('、');
+    out.innerHTML='';
+    guide.hidden=false;
+    guide.scrollIntoView({block:'nearest'});
+    return;
+  }
+  guide.hidden=true;
+  if(miss.length){
+    h+='<div class="blankWarn"><p style="margin:0"><strong>⚠️ 空欄が残っています：'+miss.map(missingLabel).join('、')+'</strong><br>この項目は「分からない」として答えます。手入力するか、スクショを上げ直すと判定できます。</p></div>';
+  }
+  const r=soudanJudge(inp.e,inp.m,inp.pow);
+  h+='<div class="sdJudge">';
+  /* 1. 総評の一言 */
+  h+='<p class="sdVerdict">'+r.verdict+'</p>';
+  if(r.cntM+r.cntE>0){
+    /* 2. 勝ってる項目の数と、特に効いている勝ち項目 */
+    h+='<h3>🌱 勝ってる項目はあなた'+r.cntM+'個・相手'+r.cntE+'個</h3>';
+    if(r.topWins.length){
+      h+='<p>特に効いているのはこのあたり：</p><ul>'+r.topWins.map(w=>'<li>'+w.name+'：あなた '+fmt(w.mine)+w.unit+' ／ 相手 '+fmt(w.foe)+w.unit+'</li>').join('')+'</ul>';
+    }
+    /* 3. 負けそうな要素 */
+    h+='<h3>🔍 負けそうな要素</h3>';
+    if(r.factors.length){
+      h+='<ul>'+r.factors.map(f=>'<li>'+f.text+'</li>').join('')+'</ul>';
+    }else{
+      h+='<p>ステ比較では大きな差は見当たらないよ。スキルや式神、運の要素が大きかったのかもしれないね。</p>';
+    }
+    /* 4. 締め：相手のタイプ */
+    h+='<p class="sdType">'+r.typeLine+'</p>';
+  }
+  h+='</div>';
+  out.innerHTML=h;
+  out.scrollIntoView({block:'nearest'});
+}
 setTraitRows([]);
 initNameCand();
 initSeishu();
+initSoudan();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
