@@ -87,7 +87,7 @@ td.missing-name{color:#b03a4e;font-weight:bold}
 .traitRow button{min-height:44px;padding:8px 12px;font-size:14px;white-space:nowrap}
 .traitItem{margin:8px 0}
 .traitItem .traitRow{margin:0}
-.candToggle{margin-top:6px;min-height:44px;padding:8px 14px;font-size:14px;background:var(--soft-yellow);border:1px solid var(--line);border-radius:12px}
+.candToggle,.nameCandBtn{margin-top:6px;min-height:44px;padding:8px 14px;font-size:14px;background:var(--soft-yellow);border:1px solid var(--line);border-radius:12px}
 .candPanel{margin-top:6px;background:#fffdf4;border:1px solid var(--line);border-radius:14px;padding:10px}
 .candPanel .candNote{margin:0 0 8px}
 .candTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -105,10 +105,56 @@ td.missing-name{color:#b03a4e;font-weight:bold}
 .showTrait{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 2px 5px rgba(95,158,110,.10)}
 .showTraitName{display:block;font-weight:bold;font-size:16px}
 .showTraitFx{display:block;font-size:12px;color:#71667b;margin-top:4px;line-height:1.6}
+/* 霊獣名の候補（属性色ボタン）と世代セレクト */
+.nameCandPanel{margin-top:6px}
+.nameCandList{display:flex;flex-wrap:wrap;gap:8px}
+.nameCandList button{min-height:48px;padding:10px 14px;font-size:16px;border-radius:12px;background:#fff;border:2px solid var(--line)}
+.nameCandList button.el-wind{border-color:#4caf7d;background:#eafaf0}
+.nameCandList button.el-fire{border-color:#e2703a;background:#fff0e6}
+.nameCandList button.el-thunder{border-color:#9b59c9;background:#f6ecfd}
+.elTag{display:inline-block;font-size:11px;font-weight:bold;color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.elTag.el-wind{background:#4caf7d}.elTag.el-fire{background:#e2703a}.elTag.el-thunder{background:#9b59c9}
+#beastGen{padding:10px;border:1px solid var(--line);border-radius:12px;font-size:16px;margin:6px 0 10px;background:#fff}
+/* ポケモンカード風カード（4:5）。属性で枠・ヘッダーの色が変わる */
+.petCard{margin:16px auto 0;width:100%;max-width:430px;aspect-ratio:4/5;border-radius:22px;padding:10px;background:linear-gradient(150deg,#fdfdf8,#e9e4d8);box-shadow:0 6px 18px rgba(90,80,60,.22);box-sizing:border-box}
+.petCard.el-wind{background:linear-gradient(150deg,#5ec98a,#2e7d52 55%,#bff0d2)}
+.petCard.el-fire{background:linear-gradient(150deg,#ffab6b,#e2572b 55%,#ffd9a8)}
+.petCard.el-thunder{background:linear-gradient(150deg,#c99bf0,#7d3fb3 55%,#ecd9ff)}
+.petCardInner{background:linear-gradient(165deg,#fffef9,#fdf6e3);border-radius:16px;height:100%;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
+.petCardHead{display:flex;align-items:center;gap:8px;padding:10px 14px 6px}
+.petCardName{font-size:clamp(22px,6.4vw,30px);font-weight:bold;color:#3a3348;line-height:1.15;flex:1;min-width:0}
+.petCardGen{flex:none;font-size:13px;font-weight:bold;color:#fff;background:#8a7f96;border-radius:999px;padding:3px 10px}
+.petCard.el-wind .petCardGen{background:#2e7d52}.petCard.el-fire .petCardGen{background:#c24e24}.petCard.el-thunder .petCardGen{background:#7d3fb3}
+.petCardEl{flex:none;font-size:13px;font-weight:bold;color:#fff;border-radius:999px;padding:3px 10px;background:#8a7f96}
+.petCardEl.el-wind{background:#4caf7d}.petCardEl.el-fire{background:#e2703a}.petCardEl.el-thunder{background:#9b59c9}
+.petCardArt{margin:2px 12px 0;border-radius:12px;overflow:hidden;border:3px solid rgba(120,100,60,.35);height:20%;flex:none;background:#dfe9dc}
+.petCardArt img{width:100%;height:100%;object-fit:cover;object-position:center 36%;display:block}
+.petCardArtEmpty{display:flex;align-items:center;justify-content:center;height:100%;font-size:52px;background:linear-gradient(160deg,#f2f8ec,#ffeef4)}
+.petCardTraits{flex:1;padding:8px 12px 2px;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.petCardTrait{display:flex;gap:9px;align-items:flex-start;background:rgba(255,255,255,.88);border:1px solid #e6ddc8;border-radius:11px;padding:5px 10px}
+.petChip{flex:none;width:14px;height:14px;border-radius:50%;margin-top:4px;border:1px solid rgba(0,0,0,.18);background:#ccc}
+.petCardTraitBody{min-width:0}
+.petCardTraitName{display:block;font-weight:bold;font-size:15px;color:#3a3348;line-height:1.3}
+.petCardTraitFx{display:block;font-size:11.5px;color:#71667b;line-height:1.4}
+.petCardFoot{padding:4px 14px 9px;text-align:center;font-size:12.5px;color:#8a7f96;font-weight:bold}
+.saveCardBtn{margin-top:12px;width:100%}
 .footNote{margin:26px 0 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;font-size:14px;line-height:1.8;color:#5b5266;box-shadow:0 2px 5px rgba(95,158,110,.10)}
 .footNote p{margin:0 0 8px}
 .footNote p:last-child{margin-bottom:0}
 footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
+.cheer{text-align:center}
+.cheer h2{border-bottom:none;padding-bottom:0}
+.cheerStageWrap{position:relative;padding-top:4px}
+.cheerStage{display:inline-block;line-height:1.25;transition:font-size .3s ease}
+.cheerPop{animation:cheerPop .45s ease}
+@keyframes cheerPop{0%{transform:scale(1)}35%{transform:scale(1.22) rotate(-3deg)}70%{transform:scale(.96)}100%{transform:scale(1)}}
+.cheerBurst{position:absolute;left:50%;top:36%;font-size:22px;pointer-events:none;animation:cheerFloat .9s ease-out forwards}
+@keyframes cheerFloat{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-84px) scale(1.15)}}
+.cheerFlowers{font-size:24px;letter-spacing:4px;min-height:32px;margin-top:2px}
+.cheerMsg{font-weight:bold;color:var(--accent-deep);margin:8px 0 12px}
+.cheerBtn{font-size:18px}
+.cheerCount{font-size:15px;font-weight:bold;color:var(--accent-deep);margin:12px 0 4px}
+.cheerReset{margin-top:10px;min-height:40px;padding:8px 14px;font-size:13px;background:#fff}
 </style>
 </head>
 <body>
@@ -142,6 +188,20 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <small>霊獣の特性をまとめて見せる</small>
 </button>
 </nav>
+
+<section id="cheerBox" class="panel cheer">
+<h2>🐢 応援ボタン</h2>
+<p>このサイトが役に立ったら、応援タップしてね🐢<br>タップするたびに、あなたのスマホの中でカメが育って、節目で花が咲くよ🌸</p>
+<div class="cheerStageWrap">
+<div class="cheerStage" id="cheerStage" aria-hidden="true">🥚</div>
+<div class="cheerFlowers" id="cheerFlowers" aria-hidden="true"></div>
+</div>
+<p class="cheerMsg" id="cheerMsg" aria-live="polite">まだたまごだよ。タップしてカメを育ててみてね🐢</p>
+<button class="primary cheerBtn" type="button" onclick="cheerTap()">🐢 応援する！</button>
+<p class="cheerCount" id="cheerCount">あなたのスマホでの応援：0回</p>
+<p class="note">応援の回数は、作った人の励みになるよう集計にも送っています（個人が分かる情報は送りません）。カメの育ち具合は、この端末だけに残ります。</p>
+<button type="button" class="cheerReset" onclick="cheerReset()">たまごから育て直す（リセット）</button>
+</section>
 
 <section id="calc" class="panel" hidden>
 <button onclick="show('home')">← トップに戻る</button>
@@ -240,9 +300,22 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <p id="beastStatus" aria-live="polite"></p>
 <img id="beastPreview" hidden alt="選んだスクショ">
 <h3>名前の確認・修正</h3>
-<p class="note">読み取りが間違っていたら、ここで直してからカードを作ってください。特性は行を増やしたり消したりできます。読み取りを使わず、手入力だけでカードを作ることもできます。読み取れなかった特性は、その行の下の「🔍 候補から選ぶ」から、タグの色ごとにタップで選べます。</p>
+<p class="note">読み取りが間違っていたら、ここで直してからカードを作ってください。特性は行を増やしたり消したりできます。読み取りを使わず、手入力だけでカードを作ることもできます。読み取れなかった特性は、その行の下の「🔍 候補から選ぶ」から、タグの色ごとにタップで選べます。名前が読み取れなかったときは「🔍 名前の候補から選ぶ」からタップで選べます。</p>
 <label for="beastName">霊獣の名前</label>
 <input id="beastName" type="text" placeholder="例：烈風狂鮫">
+<button type="button" id="nameCandToggle" class="nameCandBtn">🔍 名前の候補から選ぶ</button>
+<div id="nameCandPanel" class="candPanel nameCandPanel" hidden></div>
+<div>
+<label for="beastGen">世代</label><br>
+<select id="beastGen">
+<option value="">（不明）</option>
+<option value="1">1世代</option>
+<option value="2">2世代</option>
+<option value="3">3世代</option>
+<option value="4">4世代</option>
+<option value="5">5世代</option>
+</select>
+</div>
 <div id="traitInputs"></div>
 <button type="button" onclick="addTraitRow('')">＋ 特性を追加</button>
 <button class="primary" onclick="buildShowcase()">ショーケースを作る</button>
@@ -268,9 +341,61 @@ const clamp=(n,max)=>Math.min(max,Math.max(0,n));
 
 function show(id){
   ['home','calc','scan','dictionary','growth','showcase'].forEach(k=>$(k).hidden=k!==id);
+  $('cheerBox').hidden=id!=='home';
   if(id==='growth') renderGrowth();
   window.scrollTo(0,0);
 }
+
+/* ================= 応援ボタン =================
+   タップでカメが育ち、節目で花が咲く。育ち具合はこの端末の
+   localStorage だけに保存し、回数は GA イベント cheer_tap でも送る。 */
+const CHEER_KEY='terakoya_cheer_v1';
+const CHEER_STAGES=[
+ {min:0,emoji:'🥚',size:46,flowers:'',msg:'まだたまごだよ。タップしてカメを育ててみてね🐢'},
+ {min:1,emoji:'🐢',size:54,flowers:'🌱',msg:'カメが生まれたよ！ちいさなカメだね🐢'},
+ {min:5,emoji:'🐢',size:62,flowers:'🌱🌿',msg:'5回！すくすく育ってきたよ🌿'},
+ {min:10,emoji:'🐢',size:70,flowers:'🌱🌸',msg:'10回！花が1つ咲いたよ🌸'},
+ {min:25,emoji:'🐢',size:80,flowers:'🌸🌸',msg:'25回！花が増えてきたよ🌸🌸'},
+ {min:50,emoji:'🐢',size:92,flowers:'🌸🌸🌸',msg:'50回！お花畑になってきたよ🌸'},
+ {min:100,emoji:'🐢',size:106,flowers:'🌸🌸🌸🌸',msg:'100回！立派なカメとお花畑だよ。ありがとう🐢✨'},
+ {min:200,emoji:'🐢',size:120,flowers:'🌸🌸🌸🌸🌸',msg:'200回！すごい！カメも大喜びだよ🐢🌸✨'}
+];
+function cheerLoad(){ try{ const n=parseInt(localStorage.getItem(CHEER_KEY)||'0',10); return isNaN(n)?0:Math.max(0,n); }catch(e){ return 0; } }
+function cheerSave(n){ try{ localStorage.setItem(CHEER_KEY,String(n)); }catch(e){} }
+function cheerStageFor(n){ let cur=CHEER_STAGES[0]; for(const s of CHEER_STAGES){ if(n>=s.min) cur=s; } return cur; }
+function cheerRender(){
+  const st=$('cheerStage'); if(!st) return;
+  const n=cheerLoad(), s=cheerStageFor(n);
+  st.textContent=s.emoji; st.style.fontSize=s.size+'px';
+  $('cheerFlowers').textContent=s.flowers;
+  $('cheerMsg').textContent=s.msg;
+  $('cheerCount').textContent='あなたのスマホでの応援：'+n+'回';
+}
+function cheerPopFx(milestone){
+  const st=$('cheerStage'); if(!st) return;
+  st.classList.remove('cheerPop'); void st.offsetWidth; st.classList.add('cheerPop');
+  const wrap=st.parentElement; if(!wrap) return;
+  while(wrap.querySelectorAll('.cheerBurst').length>=3){ const old=wrap.querySelector('.cheerBurst'); if(!old) break; old.remove(); }
+  const b=document.createElement('span');
+  b.className='cheerBurst'; b.setAttribute('aria-hidden','true');
+  b.textContent=milestone?'🌸':['💚','✨','🍀','🌸'][Math.floor(Math.random()*4)];
+  b.style.marginLeft=(Math.floor(Math.random()*61)-30)+'px';
+  wrap.appendChild(b);
+  setTimeout(()=>{ b.remove(); },950);
+}
+function cheerTap(){
+  const n=cheerLoad()+1;
+  cheerSave(n); cheerRender();
+  const milestone=CHEER_STAGES.some(s=>s.min===n&&n>0);
+  cheerPopFx(milestone);
+  if(milestone){ const mg=$('cheerMsg'); if(mg) mg.textContent='🎉 '+cheerStageFor(n).msg; }
+  if(typeof gtag==='function'){ try{ gtag('event','cheer_tap',{event_category:'cheer',cheer_count:n}); }catch(e){} }
+}
+function cheerReset(){
+  if(!confirm('カメをたまごから育て直しますか？応援回数は0に戻ります。')) return;
+  cheerSave(0); cheerRender();
+}
+cheerRender();
 
 /* ================= ステータス計算機 ================= */
 function field(id,label,value){
@@ -562,13 +687,21 @@ function lcs(a,b){
 }
 function bestName(text){
   const t=normName(text); if(!t) return null;
-  let bi=-1,bs=0;
+  let bi=-1,bs=0,bs2=0;
   FNAMES.forEach((n,i)=>{
     let s;
     if(t.includes(n)) s=1+n.length*0.01; /* 完全一致は長い項目名を優先（会心抵抗 > 会心） */
     else{ let p=0; while(p<Math.min(t.length,n.length)&&t[p]===n[p])p++; s=Math.max(lcs(t,n)/n.length, 0.9*p/Math.min(t.length,n.length)); }
-    if(s>bs){bs=s;bi=i;}
+    if(s>bs){bs2=bs;bs=s;bi=i;}
+    else if(s>bs2) bs2=s;
   });
+  /* 同点の曖昧ガード：部分一致（LCS／前方一致）で複数の項目が同点の
+     ときは、どちらとも決められないので割り当てない。読み崩れた
+     ラベルが先に並ぶ項目へ吸着するのを防ぐ（実例：「破填ダメ」は
+     破撃ダメと破霊ダメが同点になり、破撃ダメに吸着して幾何推定の
+     アンカーを狂わせ、破霊系4行が+4行ズレた）。完全一致（項目名を
+     含む読み、スコア>1）は強い証拠なので対象外。 */
+  if(bs>=0.5&&bs<1&&bs-bs2<=0.01) return null;
   return bs>=0.5?{index:bi,score:bs}:null;
 }
 function tokenFromWord(text){
@@ -679,6 +812,11 @@ function parsePass(data,W){
   const inLis=new Set(); for(let i=bestEnd;i!==-1;i=dp[i].prev) inLis.add(kept[i]);
   const out={};
   for(const r of kept){ if(!inLis.has(r)) continue; const ni=r.nameGuess.index; r.assigned=names[ni]; out[names[ni]]=r; }
+  /* ラベルが読めなかった行（数字だけ読めた行）も呼び出し側に渡す。
+     幾何フィットによる位置からの割り当て（scanOneImage）に使う。
+     列挙されないプロパティとして付けるため、通常の項目マップの
+     走査（Object.entries 等）には影響しない。 */
+  Object.defineProperty(out,'__unassigned',{value:rows.filter(r=>!r.nameGuess&&(r.cands.e.length||r.cands.m.length)),enumerable:false});
   return out;
 }
 function vote(cands){
@@ -829,6 +967,73 @@ async function scanOneImage(worker,img,origImg,fileName){
       if(pi<2&&!merged[name].bbox) merged[name].bbox=r.bbox;
     }
   });
+  /* 幾何フィット（堅牢版）：割り当て済み行の bbox から、行間（pitch）と
+     切片を中央値で推定する。1行だけラベルを誤認すると、その行の bbox が
+     別の項目の位置に来る。従来の「最小 index の行をアンカーにして
+     外挿する」合成では、その誤差が全ての合成行に伝わり、破霊系の
+     4行がまるごと+4行ズレた（実機報告）。フィットから大きく外れる
+     点はアンカーとして使わない。 */
+  const medV=a=>{ const s=[...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; };
+  let geomFit=null;
+  {
+    const pts0=Object.entries(merged).filter(([,c])=>c.bbox).map(([n,c])=>({idx:names.indexOf(n),cy:(c.bbox.y0+c.bbox.y1)/2,hh:c.bbox.y1-c.bbox.y0,bbox:c.bbox})).filter(p=>p.idx>=0).sort((a,b)=>a.idx-b.idx);
+    if(pts0.length>=2){
+      const slopesOf=ps=>{ const r=[]; for(let i=1;i<ps.length;i++){ const d=ps[i].idx-ps[i-1].idx; if(d>0) r.push((ps[i].cy-ps[i-1].cy)/d); } return r; };
+      let pitch=medV(slopesOf(pts0));
+      if(isFinite(pitch)&&pitch>0){
+        const interceptOf=ps=>medV(ps.map(p=>p.cy-pitch*p.idx));
+        let keep=pts0;
+        let a=interceptOf(keep);
+        const inliers=ps=>ps.filter(p=>Math.abs(p.cy-(a+pitch*p.idx))<=Math.max(0.6*pitch,2));
+        const k1=inliers(keep);
+        if(k1.length>=2&&k1.length<keep.length){
+          keep=k1;
+          const sl=slopesOf(keep); if(sl.length) pitch=medV(sl);
+          a=interceptOf(keep);
+          const k2=inliers(keep);
+          if(k2.length>=2) keep=k2;
+          a=interceptOf(keep);
+        }
+        geomFit={pitch,a,medH:medV(keep.map(p=>p.hh)),keptIdx:new Set(keep.map(p=>p.idx)),refBbox:{x0:keep[0].bbox.x0,x1:keep[0].bbox.x1}};
+      }
+    }
+  }
+  /* ラベルが読めなかった行の位置割り当て：panel パスで数字だけ読めて
+     ラベルが読めなかった行（ラベルが記号化してしまう行がある）は、
+     その項目が画像内にあっても従来は丸ごと捨てられていた。
+     項目がまだ無く、予測位置（フィット）の ±0.45 行間以内に
+     未割り当ての行があれば、その行をその項目の行として取り込む。
+     許容幅が 0.5 行間未満なので、1つの行が隣の2項目に競合する
+     ことはなく、隣の行を取り違えることもない。 */
+  if(geomFit){
+    const unRows=[];
+    rowsList.forEach((rows,pi)=>{ if(pi<2&&rows.__unassigned) for(const r of rows.__unassigned) unRows.push({r,pi}); });
+    if(unRows.length){
+      const jobs=[];
+      for(let idx=0;idx<names.length;idx++){
+        if(merged[names[idx]]) continue;
+        const pred=geomFit.a+geomFit.pitch*idx;
+        unRows.forEach((u,ui)=>{
+          const cy=(u.r.bbox.y0+u.r.bbox.y1)/2;
+          const d=Math.abs(cy-pred);
+          if(d<=geomFit.pitch*0.45) jobs.push({d,idx,ui});
+        });
+      }
+      jobs.sort((x,y)=>x.d-y.d);
+      const claimed=new Set();
+      for(const j of jobs){
+        if(claimed.has(j.ui)) continue;
+        claimed.add(j.ui);
+        const name=names[j.idx], u=unRows[j.ui];
+        (merged[name] ||= {e:[],m:[],bbox:null});
+        for(const c of u.r.cands.e) merged[name].e.push({...c,src:'p'+u.pi});
+        for(const c of u.r.cands.m) merged[name].m.push({...c,src:'p'+u.pi});
+        if(!merged[name].bbox) merged[name].bbox=u.r.bbox;
+        merged[name].geomAssigned=true;
+        $('raw').value+='ラベルが読めなかった行を位置から割り当てました: '+name+'\n';
+      }
+    }
+  }
   const results={};
   const missingSide={}; const conflictSet=new Set(); const auditSet=new Set(); const panelSuspect={}; const panelZero={};
   /* 読みが割れた（contested）セルの勝者を記録しておく。救済フェーズは
@@ -894,34 +1099,36 @@ async function scanOneImage(worker,img,origImg,fileName){
      られなかった項目や、bboxの無い行は、同じ画像の隣接行の間隔から位置を
      合成して再読できるようにする（再読ループで黙って飛ばさないため）。 */
   let geom=null;
-  {
-    const pts=Object.entries(merged).filter(([,c])=>c.bbox).map(([n,c])=>({idx:names.indexOf(n),cy:(c.bbox.y0+c.bbox.y1)/2,hh:c.bbox.y1-c.bbox.y0,x0:c.bbox.x0,x1:c.bbox.x1})).sort((a,b)=>a.idx-b.idx);
-    if(pts.length>=2){
-      const med=a=>{ const s=[...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; };
-      const pitches=[];
-      for(let i=1;i<pts.length;i++){ const d=pts[i].idx-pts[i-1].idx; if(d>0) pitches.push((pts[i].cy-pts[i-1].cy)/d); }
-      const pitch=med(pitches), medH=med(pts.map(p=>p.hh)), ref=pts[0];
-      const allIdx=Object.keys(merged).map(n=>names.indexOf(n)).filter(i=>i>=0);
-      geom={first:Math.min(...allIdx),last:Math.max(...allIdx),pitch,medH,refIdx:ref.idx,refCy:ref.cy};
+  if(geomFit){
+    /* 範囲（first/last）は、フィットで信頼できた行と、位置割り当て
+       できた行だけから決める。誤ラベル行の bbox が残っていても、
+       その項目は範囲決めに使わない。範囲が広がると、画像に無い
+       項目まで合成・救済の対象になり、対象外の追加行の数字を
+       拾ってしまうため。 */
+    const trusted=new Set(geomFit.keptIdx);
+    for(const n of Object.keys(merged)) if(merged[n]&&merged[n].geomAssigned) trusted.add(names.indexOf(n));
+    const tIdx=[...trusted].filter(i=>i>=0);
+    if(tIdx.length){
+      geom={first:Math.min(...tIdx),last:Math.max(...tIdx),pitch:geomFit.pitch,medH:geomFit.medH,refIdx:0,refCy:geomFit.a};
       /* 合成範囲は検出範囲の下側に2行だけ広げる。実機（Android）では
          1枚目の末尾2行（破霊抵抗・破霊ダメ）が全パスで割り当てられず、
          従来の合成範囲（lastまで）と救済範囲（last+1）では2行目に
          届かず、両行とも空欄になった報告があるため。広げるのは、
          推定位置がパネル内に収まる行だけにする（パネルの下にある
-         フッター等は対象にしない）。上側は総戦闘力ヘッダーに近いので
-         広げない（従来どおり救済フェーズの担当）。 */
+         フッター等は対象にしない）。この確認は範囲内の行にも行う
+         （誤ったアンカーでヘッダー帯やパネル外に bbox が作られる
+         ことを防ぐ）。上側は総戦闘力ヘッダーに近いので広げない
+         （従来どおり救済フェーズの担当）。 */
       const extLast=Math.min(names.length-1,geom.last+2);
       const cropH=panel.h*(1600/panel.w);
-      for(let idx=geom.first;idx<=extLast;idx++){
+      for(let idx=0;idx<=extLast;idx++){
         const name=names[idx];
-        if(idx>geom.last){
-          const cyEst=ref.cy+(idx-ref.idx)*pitch;
-          if(!(cyEst>0&&cyEst<cropH)) continue;
-        }
-        if(!merged[name]){ merged[name]={e:[],m:[],bbox:null}; results[name]={}; missingSide[name]=['e','m']; }
+        const cyEst=geomFit.a+geomFit.pitch*idx;
+        if(!(cyEst>-geomFit.medH&&cyEst<cropH)) continue;
+        if(!merged[name]){ if(idx<geom.first) continue; merged[name]={e:[],m:[],bbox:null}; results[name]={}; missingSide[name]=['e','m']; }
         if(!merged[name].bbox){
-          const cy=ref.cy+(idx-ref.idx)*pitch;
-          merged[name].bbox={x0:ref.x0,x1:ref.x1,y0:Math.round(cy-medH/2),y1:Math.round(cy+medH/2)};
+          merged[name].bbox={x0:geomFit.refBbox.x0,x1:geomFit.refBbox.x1,y0:Math.round(cyEst-geomFit.medH/2),y1:Math.round(cyEst+geomFit.medH/2)};
+          merged[name].synth=true;
           $('raw').value+='行位置を推定して再読します: '+name+'\n';
           if(!missingSide[name]) conflictSet.add(name);
         }
@@ -943,6 +1150,7 @@ async function scanOneImage(worker,img,origImg,fileName){
   for(const name of retryList){
     const cell=merged[name];
     if(!cell||!cell.bbox) continue;
+    const isSynthRow=!!cell.synth;
     const scale=panel.w/1600;
     const y0=cell.bbox.y0*scale, chh=(cell.bbox.y1-cell.bbox.y0)*scale;
     const rect={x:panel.x,y:Math.max(0,Math.round(panel.y+y0-chh*0.3)),w:panel.w,h:Math.round(chh*1.6)};
@@ -959,7 +1167,14 @@ async function scanOneImage(worker,img,origImg,fileName){
       $('raw').value+='再読 '+name+': '+(r.data.text||'').trim()+'\n';
       for(const line of r.data.lines||[]){
         if(!line.words) continue;
-        const {cands}=lineCandidates(line,cnv.width);
+        /* ヘッダー行（総戦闘力）は parsePass・救済と同様に拾わない */
+        if(/戦闘|兆/.test(line.text||'')) continue;
+        const {nameText,cands}=lineCandidates(line,cnv.width);
+        /* 合成行の安全策：位置推定で作った行を再読したとき、その行の
+           ラベルが別の項目として明確に読めたら、その行は別の項目の
+           行なので数字を収穫しない（ズレた合成行が誤値を作るのを
+           防ぐ）。ラベルが読めない場合は位置を信じて収穫する。 */
+        if(isSynthRow){ const bn2=bestName(nameText); if(bn2&&bn2.index!==names.indexOf(name)&&bn2.score>=0.6){ $('raw').value+='再読 '+name+': ラベルが別の項目（'+names[bn2.index]+'）と読めたため、この行の数字は採用しません\n'; continue; } }
         cell.e.push(...cands.e); cell.m.push(...cands.m);
         /* parsePassと同じく行テキスト全体からの抽出も投票に加える
            （単語単位だけでは票が足りず、誤った panel 読みを覆せない） */
@@ -1032,7 +1247,9 @@ async function scanOneImage(worker,img,origImg,fileName){
           $('raw').value+='追加再読 '+name+': '+(r.data.text||'').trim()+'\n';
           for(const line of r.data.lines||[]){
             if(!line.words) continue;
-            const {cands}=lineCandidates(line,cnv.width);
+            if(/戦闘|兆/.test(line.text||'')) continue;
+            const {nameText,cands}=lineCandidates(line,cnv.width);
+            if(isSynthRow){ const bn2=bestName(nameText); if(bn2&&bn2.index!==names.indexOf(name)&&bn2.score>=0.6){ $('raw').value+='追加再読 '+name+': ラベルが別の項目（'+names[bn2.index]+'）と読めたため、この行の数字は採用しません\n'; continue; } }
             cell.e.push(...cands.e); cell.m.push(...cands.m);
             const ltoks=[]; const lre=/(\d+(?:\.\d+)?)\s*(%|万)?/g; let lmm;
             while((lmm=lre.exec(line.text||''))!==null){
@@ -1334,7 +1551,18 @@ async function scanOneImage(worker,img,origImg,fileName){
       }
       return out;
     };
-    const auditNames=Object.keys(results).filter(n=>['e','m'].some(s=>results[n][s]!==undefined&&String(results[n][s]).replace('.','').includes('0')));
+    /* 監査対象：採用値の数字に 0 を含むセルに加え、候補プールに
+       「小数部2桁で末尾が 0」の読み（例 352.00）があるセルも対象に
+       する。352.00 と読まれた値は数値化で 352 に潰れ、数字に 0 が
+       無くなるため従来の条件では監査を素通りしていた（9→0 の末尾
+       化け 352.09→352.00 が検出できなかった）。 */
+    const sideSuspect=(n,s)=>{
+      const v=results[n][s]; if(v===undefined) return false;
+      if(String(v).replace('.','').includes('0')) return true;
+      const pool=merged[n]&&merged[n][s];
+      return !!(pool&&pool.some(c=>c.decPart&&c.decPart.length===2&&c.decPart.endsWith('0')));
+    };
+    const auditNames=Object.keys(results).filter(n=>['e','m'].some(s=>sideSuspect(n,s)));
     for(const name of auditNames){
       try{
         let bboxA=merged[name]&&merged[name].bbox;
@@ -1344,7 +1572,7 @@ async function scanOneImage(worker,img,origImg,fileName){
         const y0A=bboxA.y0*scaleA, chhA=(bboxA.y1-bboxA.y0)*scaleA;
         const rectA={x:panel.x,y:Math.max(0,Math.round(panel.y+y0A-chhA*0.3)),w:panel.w,h:Math.round(chhA*1.6)};
         if(rectA.h<10) continue;
-        const suspectSides=['e','m'].filter(s=>results[name][s]!==undefined&&String(results[name][s]).replace('.','').includes('0'));
+        const suspectSides=['e','m'].filter(s=>sideSuspect(name,s));
         if(!suspectSides.length) continue;
         const methodReads={};
         /* 行方式1: 二値化（閾値160）×4。追加再読で 359.91 を読めた
@@ -1393,16 +1621,22 @@ async function scanOneImage(worker,img,origImg,fileName){
         for(const side of suspectSides){
           const adopted=results[name][side];
           if(adopted===undefined) continue;
+          /* 比較用の採用値文字列：プールに小数部2桁の読み（352.00）が
+             あれば、その小数部を復元して比較する。数値のままでは
+             352 と 352.09 の桁数が合わず、0→9 の異議として扱え
+             なかった。 */
+          let adoptedStr=String(adopted);
+          if(merged[name]) for(const c of merged[name][side]){ if(c.value===adopted&&c.decPart&&c.decPart.length===2){ adoptedStr=String(Math.floor(Math.abs(adopted)))+'.'+c.decPart; break; } }
           const variantMethods=new Map(); /* 9側候補値 -> それを出した方式の集合 */
           let flexDissent=false; /* 桁落ちした9側読み（359.9 等）による異議 */
           const flexMethods=new Set();
           for(const [method,reads] of Object.entries(methodReads)){
             for(const cand of (reads[side]||[])){
-              if(is09Up(adopted,cand)){
+              if(is09Up(adoptedStr,cand)){
                 if(!variantMethods.has(cand)) variantMethods.set(cand,new Set());
                 variantMethods.get(cand).add(method);
               }
-              else if(is09Flex(adopted,cand)){ flexDissent=true; flexMethods.add(method); }
+              else if(is09Flex(adoptedStr,cand)){ flexDissent=true; flexMethods.add(method); }
             }
           }
           /* 行方式（bin/gray）が採用値そのものを読めているか。色分離は
@@ -1862,6 +2096,32 @@ const TRAIT_GROUPS = {
    1つとして使うと、似た別字への化けが減る。 */
 const TRAIT_WHITELIST=[...new Set(Object.keys(TRAIT_DICT).join(''))].join('');
 let showcaseImgURL='';
+/* 霊獣名辞典（正本は pet_names.md、2026-12-09 ゆみさん提供：5世代15種）。
+   風目童子は黄色背景のため対象外。名前の読み取りは特性より失敗しやすく
+   （雷神牛が「（名前なし）」になった実例あり）、辞典に寄せるスナップと
+   候補タップ選択で補う。属性（図鑑の元素アイコン）はカードと候補ボタンの
+   色分けに使う。 */
+const PET_NAMES=['風霊龍','天風犬','風鎌鳥','烈風狂鮫','スフィンクス','八咫烏','赤鱗龍','赤焔駒','炎羽雀','麒麟','白虎','雷神牛','天雷蠍','地雷猿','玄雷聖パンダ'];
+const PET_ELEMENTS={
+  '風霊龍':'wind','天風犬':'wind','風鎌鳥':'wind','烈風狂鮫':'wind','スフィンクス':'wind',
+  '八咫烏':'fire','赤鱗龍':'fire','赤焔駒':'fire','炎羽雀':'fire','麒麟':'fire',
+  '白虎':'thunder','雷神牛':'thunder','天雷蠍':'thunder','地雷猿':'thunder','玄雷聖パンダ':'thunder',
+};
+const PET_ELEMENT_LABELS={ wind:'風', fire:'火', thunder:'雷' };
+/* 辞典の名前にあれば、1文字違いまで辞典の表記に寄せる（snapTrait と同じ考え方） */
+function snapPetName(name){
+  if(!name || PET_NAMES.includes(name)) return name||'';
+  let best=null, bd=2;
+  for(const k of PET_NAMES){ const d=snapDist(name,k); if(d<bd){ bd=d; best=k; } }
+  return (best && bd<=1) ? best : name;
+}
+/* 特性名から色グループのキーを引く（カードの色チップ用） */
+function traitGroupOf(name){
+  const n=snapTrait(name);
+  for(const k of Object.keys(TRAIT_GROUPS)) if(TRAIT_GROUPS[k].names.includes(n)) return k;
+  return null;
+}
+const TRAIT_CHIP_COLORS={ red:'#e2574c', yellow:'#f2a81d', purple:'#9b59c9', blue:'#4a90d9', gray:'#b9b3a8' };
 
 function escHtml(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -2105,6 +2365,35 @@ function nameOcrCanvas(img, pillTop){
   return c;
 }
 
+/* 世代バッジ（名前バーの左にある丸バッジの数字）をOCR用キャンバスにする。
+   金色の数字が濃紺の丸の上に描かれているので、明るい画素を黒・暗い画素を
+   白に反転してから拡大する。読めないことも多いので、失敗しても名前・特性の
+   読み取りには影響させない（世代は空欄のままにして、画面で選んでもらう）。 */
+function genOcrCanvas(img, pillTop){
+  const W=img.width, H=img.height;
+  const rect={x:W*0.350, y:Math.max(0,pillTop-H*0.082), w:W*0.062, h:H*0.024};
+  const scale=6, pad=40;
+  const inner=document.createElement('canvas');
+  inner.width=Math.max(1,Math.round(rect.w*scale));
+  inner.height=Math.max(1,Math.round(rect.h*scale));
+  const ictx=inner.getContext('2d');
+  ictx.fillStyle='white'; ictx.fillRect(0,0,inner.width,inner.height);
+  ictx.drawImage(img, rect.x, rect.y, rect.w, rect.h, 0, 0, inner.width, inner.height);
+  const id=ictx.getImageData(0,0,inner.width,inner.height), d=id.data;
+  for(let i=0;i<d.length;i+=4){
+    const lum=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+    const v=lum>110?0:255;
+    d[i]=d[i+1]=d[i+2]=v;
+  }
+  ictx.putImageData(id,0,0);
+  const c=document.createElement('canvas');
+  c.width=inner.width+pad*2; c.height=inner.height+pad*2;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='white'; ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(inner,pad,pad);
+  return c;
+}
+
 /* 候補パネル：タグの色グループの特性をボタンで並べ、タップで入力欄に入れる。
    色タブで他の色にも切り替えられる（色判定が外れた場合の保険）。 */
 function buildCandPanel(item, input, panel, initialGroup){
@@ -2148,6 +2437,51 @@ function refreshTraitCand(item){
   const hit=TRAIT_DICT[input.value.trim()]!==undefined;
   toggle.hidden=hit;
   if(hit) panel.hidden=true;
+}
+/* 霊獣名の候補パネル：辞典の15種を属性色のボタンで並べ、タップで名前欄に入れる。
+   名前が空欄／辞典に一致しないときだけ「候補から選ぶ」ボタンを出す
+   （特性側の refreshTraitCand と同じ考え方）。 */
+function buildNameCandPanel(){
+  const panel=$('nameCandPanel');
+  panel.innerHTML='';
+  const note=document.createElement('p');
+  note.className='note candNote';
+  note.textContent='霊獣の名前をタップで選べます。色は属性（緑＝風・オレンジ＝火・紫＝雷）です。';
+  panel.appendChild(note);
+  const list=document.createElement('div');
+  list.className='nameCandList';
+  const curVal=$('beastName').value.trim();
+  const names=[...PET_NAMES];
+  /* 読みかけの名前があるときは、辞典に近い候補を先頭に寄せる */
+  if(curVal) names.sort((a,b)=>snapDist(curVal,a)-snapDist(curVal,b));
+  for(const nm of names){
+    const b=document.createElement('button');
+    b.type='button'; b.textContent=nm;
+    const el=PET_ELEMENTS[nm];
+    if(el) b.className='el-'+el;
+    b.onclick=()=>{ $('beastName').value=nm; panel.hidden=true; refreshNameCand(); };
+    list.appendChild(b);
+  }
+  panel.appendChild(list);
+}
+function refreshNameCand(){
+  const toggle=$('nameCandToggle'), panel=$('nameCandPanel');
+  if(!toggle || !panel) return;
+  const hit=PET_NAMES.includes($('beastName').value.trim());
+  toggle.hidden=hit;
+  if(hit) panel.hidden=true;
+}
+function initNameCand(){
+  const toggle=$('nameCandToggle');
+  if(!toggle || toggle.dataset.bound) return;
+  toggle.dataset.bound='1';
+  toggle.onclick=()=>{
+    const panel=$('nameCandPanel');
+    if(panel.hidden){ buildNameCandPanel(); panel.hidden=false; }
+    else panel.hidden=true;
+  };
+  $('beastName').addEventListener('input', refreshNameCand);
+  refreshNameCand();
 }
 function addTraitRow(value, group){
   const wrap=$('traitInputs');
@@ -2206,6 +2540,8 @@ async function scanBeast(){
   if(!det){
     st.textContent='特性の場所を見つけられませんでした。お手数ですが、下の欄に名前と特性を手入力してカードを作ってください。';
     setTraitRows([]);
+    $('beastGen').value='';
+    refreshNameCand();
     return;
   }
   try{
@@ -2213,8 +2549,17 @@ async function scanBeast(){
     await worker.setParameters({tessedit_pageseg_mode:'7', tessedit_char_whitelist:''});
     st.textContent='名前を読み取り中…';
     const nr=await worker.recognize(nameOcrCanvas(img, det.pillTop));
-    const beastName=cleanOcrText(nr.data.text);
+    const beastName=snapPetName(cleanOcrText(nr.data.text));
     if(beastName) $('beastName').value=beastName;
+    refreshNameCand();
+    /* 世代バッジの数字も試しに読む（失敗しても他に影響させない） */
+    try{
+      await worker.setParameters({tessedit_pageseg_mode:'8', tessedit_char_whitelist:'12345'});
+      const gr=await worker.recognize(genOcrCanvas(img, det.pillTop));
+      const gm=(gr.data.text||'').match(/[1-5]/);
+      if(gm) $('beastGen').value=gm[0];
+      await worker.setParameters({tessedit_pageseg_mode:'7', tessedit_char_whitelist:''});
+    }catch(e){ /* 世代が読めなくても名前・特性の読み取りは続ける */ }
     const traits=[], groups=[];
     for(let i=0;i<det.boxes.length;i++){
       st.textContent='特性を読み取り中… '+(i+1)+'/'+det.boxes.length;
@@ -2246,11 +2591,14 @@ async function scanBeast(){
     /* ワーカーは診断側と共用なので、パラメータを標準に戻しておく */
     await worker.setParameters({tessedit_pageseg_mode:'7', tessedit_char_whitelist:''});
     setTraitRows(traits, groups);
+    refreshNameCand();
     const got=traits.filter(t=>TRAIT_DICT[t]!==undefined).length;
+    const nameMiss=!PET_NAMES.includes($('beastName').value.trim());
+    const nameHint=nameMiss?' 名前が読み取れなかったので、「🔍 名前の候補から選ぶ」からタップで選んでください。':'';
     if(got===traits.length){
-      st.textContent='読み取りました（特性'+traits.length+'件）。名前や特性が間違っていたら、上の欄で直してから「ショーケースを作る」を押してください。';
+      st.textContent='読み取りました（特性'+traits.length+'件）。名前や特性が間違っていたら、上の欄で直してから「ショーケースを作る」を押してください。'+nameHint;
     }else{
-      st.textContent='読み取りました（特性'+got+'件）。'+traits.length+'件中'+(traits.length-got)+'件は辞典と一致しませんでした。その行の下の「🔍 候補から選ぶ」から、タグの色ごとにタップで選ぶか、手入力で直してください。';
+      st.textContent='読み取りました（特性'+got+'件）。'+traits.length+'件中'+(traits.length-got)+'件は辞典と一致しませんでした。その行の下の「🔍 候補から選ぶ」から、タグの色ごとにタップで選ぶか、手入力で直してください。'+nameHint;
     }
   }catch(e){
     st.textContent='読み取りでエラーが起きました。下の欄に手入力してカードを作ってください。';
@@ -2259,7 +2607,8 @@ async function scanBeast(){
 }
 
 function buildShowcase(){
-  const name=$('beastName').value.trim();
+  const name=snapPetName($('beastName').value.trim());
+  const gen=$('beastGen').value;
   const traits=[...document.querySelectorAll('.traitNameInput')]
     .map(i=>i.value.trim()).filter(v=>v);
   const out=$('showcaseCard');
@@ -2267,21 +2616,66 @@ function buildShowcase(){
     out.innerHTML='<p class="note">特性が1つも入っていません。特性の名前を入れてからカードを作ってください。</p>';
     return;
   }
-  let h='<div class="showCard">';
-  h+='<div class="showCardHead">🐢🍀 霊獣ショーケース</div>';
-  h+='<div class="showBeastName">✨ '+escHtml(name||'（名前なし）')+'</div>';
-  if(showcaseImgURL) h+='<img class="showImg" src="'+showcaseImgURL+'" alt="霊獣のスクショ">';
-  h+='<div class="showTraits">';
+  const el=PET_ELEMENTS[name]||'';
+  let h='<div class="petCard'+(el?' el-'+el:'')+'" id="petCard">';
+  h+='<div class="petCardInner">';
+  h+='<div class="petCardHead"><span class="petCardName">✨ '+escHtml(name||'（名前なし）')+'</span>';
+  if(gen) h+='<span class="petCardGen">'+escHtml(gen)+'世代</span>';
+  if(el) h+='<span class="petCardEl el-'+el+'">'+PET_ELEMENT_LABELS[el]+'</span>';
+  h+='</div>';
+  if(showcaseImgURL) h+='<div class="petCardArt"><img class="showImg" src="'+showcaseImgURL+'" alt="霊獣のスクショ"></div>';
+  else h+='<div class="petCardArt"><div class="petCardArtEmpty">🐉</div></div>';
+  h+='<div class="petCardTraits">';
   for(const t of traits){
     const fx=TRAIT_DICT[snapTrait(t)];
-    h+='<div class="showTrait"><span class="showTraitName">'+escHtml(t)+'</span>'
-      +'<span class="showTraitFx">'+(fx?escHtml(fx):'効果メモはまだありません')+'</span></div>';
+    const g=traitGroupOf(t);
+    const chip=g?TRAIT_CHIP_COLORS[g]:'#ccc';
+    h+='<div class="petCardTrait"><span class="petChip" style="background:'+chip+'"></span>'
+      +'<span class="petCardTraitBody"><span class="petCardTraitName">'+escHtml(t)+'</span>'
+      +'<span class="petCardTraitFx">'+(fx?escHtml(fx):'効果メモはまだありません')+'</span></span></div>';
   }
+  h+='</div>';
+  h+='<div class="petCardFoot">🐢🍀 聖霊伝説 寺子屋</div>';
   h+='</div></div>';
+  h+='<button type="button" class="primary saveCardBtn" onclick="saveShowcaseCard(this)">📷 カードを画像で保存</button>';
+  h+='<p class="note" id="saveCardStatus" aria-live="polite"></p>';
   out.innerHTML=h;
 }
+/* カードを 1080×1350（4:5）のPNGにしてダウンロードする。
+   html2canvas が読み込めていない・失敗しても、画面のカード表示は残し、
+   エラーはステータス欄に出すだけにする。 */
+async function saveShowcaseCard(btn){
+  const st=$('saveCardStatus');
+  const card=$('petCard');
+  if(!card){ if(st) st.textContent='まずカードを作ってください。'; return; }
+  if(!window.html2canvas){
+    if(st) st.textContent='画像にする機能を読み込めませんでした。通信を確認してもう一度試してください。';
+    return;
+  }
+  if(btn) btn.disabled=true;
+  if(st) st.textContent='画像を作っています…';
+  try{
+    const scale=1080/(card.offsetWidth||432);
+    const src=await html2canvas(card,{scale, backgroundColor:null, useCORS:true, logging:false});
+    /* 元キャンバスの端数によらず、必ず 1080×1350 にそろえて書き出す */
+    const canvas=document.createElement('canvas');
+    canvas.width=1080; canvas.height=1350;
+    canvas.getContext('2d').drawImage(src,0,0,1080,1350);
+    const a=document.createElement('a');
+    a.download='terakoya_pet_card.png';
+    a.href=canvas.toDataURL('image/png');
+    document.body.appendChild(a); a.click(); a.remove();
+    if(st) st.textContent='カードの画像（1080×1350）を保存しました。';
+  }catch(e){
+    if(st) st.textContent='画像を作れませんでした。スクショでも保存できます。';
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+}
 setTraitRows([]);
+initNameCand();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 </body>
 </html>
