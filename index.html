@@ -4007,6 +4007,8 @@ async function scanSoudan(){
    pow は {e,m}（総戦闘力・兆、無い側は null）。
    返すのは {verdict（総評の一言）, cntM/cntE（勝ってる項目の数）,
    topWins（特に効いている勝ち項目）, factors（負けそうな要素）,
+   capStrengths（上限まで届いている強み）, shugoNote/shugoNotePos
+   （守御に触れたときの注記と、その表示位置）,
    nextHead/nextText（次の一歩、または強みの肯定）,
    typeLine（締めの前向きな一言）}。
    負けそうな要素は「相手の攻撃側の値 ＞ 自分の対応する防御側の値」
@@ -4042,6 +4044,23 @@ function soudanJudge(e,m,pow){
   if(pair('全般ダメボーナス','全般ダメ軽減')&&e['全般ダメボーナス']>m['全般ダメ軽減']) F('zenpan','相手の全般ダメボーナス（'+fmt(e['全般ダメボーナス'])+'）が、あなたの全般ダメ軽減（'+fmt(m['全般ダメ軽減'])+'）を上回っています。火力で押されていたかも。',(e['全般ダメボーナス']-m['全般ダメ軽減'])/m['全般ダメ軽減'],'全般ダメ軽減',e['全般ダメボーナス']-m['全般ダメ軽減']);
   if(pair('冷却短縮','冷却短縮')&&e['冷却短縮']>m['冷却短縮']) F('reikyaku','相手の冷却短縮（'+fmt(e['冷却短縮'])+'）が、あなたの冷却短縮（'+fmt(m['冷却短縮'])+'）を上回っています。スキルの回転で押されていたかも。',(e['冷却短縮']-m['冷却短縮'])/m['冷却短縮'],'冷却短縮',e['冷却短縮']-m['冷却短縮']);
   if(pair('急速','急速')&&e['急速']>m['急速']) F('kyusoku','相手の急速（'+fmt(e['急速'])+'）が、あなたの急速（'+fmt(m['急速'])+'）を上回っています。手数で押されていたかも。',(e['急速']-m['急速'])/m['急速'],'急速',e['急速']-m['急速']);
+  /* --- 上限まで届いている強み（運営確認済みの仕様） ---
+     全般ダメ軽減は相手の全般ダメボーナスと相殺された後の上限が70%、
+     守御は相手の守御無視を差し引いた後の上限が90%。差し引いても
+     上限以上が残っているなら、それは立派な強みとして伝える。 */
+  const capStrengths=[];
+  if(pair('全般ダメボーナス','全般ダメ軽減')&&m['全般ダメ軽減']-e['全般ダメボーナス']>=70)
+    capStrengths.push({key:'zenpanCap',text:'あなたの全般ダメ軽減（'+fmt(m['全般ダメ軽減'])+'）は、相手の全般ダメボーナス（'+fmt(e['全般ダメボーナス'])+'）を差し引いても上限の70%まで効いているよ'});
+  if(pair('守御無視','守御')&&m['守御']-e['守御無視']>=90)
+    capStrengths.push({key:'shugoCap',text:'あなたの守御（'+fmt(m['守御'])+'）は、相手の守御無視（'+fmt(e['守御無視'])+'）を差し引いても上限の90%まで届いているよ'});
+  /* 守御に触れた答えには、HPが減るほど効いてくるという前提を
+     短く添える（HP満タンでは効かないので、数字の大きさだけで
+     読むと誤解しやすいため）。表示位置は、強み側で触れたら
+     強みの直後、要因側で触れたら要因の直後。 */
+  const shugoInWins=capStrengths.some(c=>c.key==='shugoCap')||topWins.some(w=>w.name==='守御');
+  const shugoInFactors=factors.some(f=>f.cat==='shugomushi');
+  const shugoNote=(shugoInWins||shugoInFactors)?'※ 守御はHPが減るほど効いてくるから、効き始めるのは中盤からだよ':null;
+  const shugoNotePos=shugoInWins?'win':(shugoInFactors?'factor':null);
   /* --- 総評の一言 --- */
   const score=cntM-cntE;
   let verdict;
@@ -4083,7 +4102,7 @@ function soudanJudge(e,m,pow){
     typeLine='一番惜しかったのは'+closest.close+'。あと少しで並ぶところだったよ';
   }
   else typeLine='ステ比較では、特に崩されやすい所が見当たらない相手だよ';
-  return {factors:factors,topWins:topWins,cntM:cntM,cntE:cntE,verdict:verdict,typeLine:typeLine,nextHead:nextHead,nextText:nextText};
+  return {factors:factors,topWins:topWins,capStrengths:capStrengths,shugoNote:shugoNote,shugoNotePos:shugoNotePos,cntM:cntM,cntE:cntE,verdict:verdict,typeLine:typeLine,nextHead:nextHead,nextText:nextText};
 }
 function soudanReadInputs(){
   const num=id=>{ const v=$(id).value.trim(); if(v==='') return null; const n=Number(v); return isFinite(n)?n:null; };
@@ -4129,10 +4148,16 @@ function answerSoudan(force){
     if(r.topWins.length){
       h+='<p>中でも、あなたの強みと言えるのはこのあたり：</p><ul>'+r.topWins.map(w=>'<li>'+w.name+'：あなた '+fmt(w.mine)+w.unit+' ／ 相手 '+fmt(w.foe)+w.unit+'</li>').join('')+'</ul>';
     }
+    /* 上限まで届いている強み（全般ダメ軽減70%／守御90%） */
+    if(r.capStrengths&&r.capStrengths.length){
+      h+='<p>上限まで届いている強みもあるよ：</p><ul>'+r.capStrengths.map(c=>'<li>'+c.text+'</li>').join('')+'</ul>';
+    }
+    if(r.shugoNote&&r.shugoNotePos==='win') h+='<p>'+r.shugoNote+'</p>';
     /* 3. 負けそうな要素 */
     h+='<h3>🔍 負けそうな要素</h3>';
     if(r.factors.length){
       h+='<ul>'+r.factors.map(f=>'<li>'+f.text+'</li>').join('')+'</ul>';
+      if(r.shugoNote&&r.shugoNotePos==='factor') h+='<p>'+r.shugoNote+'</p>';
     }else{
       h+='<p>ステ比較では大きな差は見当たらないよ。スキルや式神、運の要素が大きかったのかもしれないね。</p>';
     }
