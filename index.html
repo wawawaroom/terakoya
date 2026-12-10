@@ -356,6 +356,48 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 .ssFactVal{font-size:20px;font-weight:bold;color:#4a3566}
 .ssCardFoot{padding:8px 6px 10px;text-align:center;font-size:11.5px;color:#8a7f96;font-weight:bold;line-height:1.3}
 .ssCardFoot .url{display:block;font-size:9.5px;font-weight:normal;color:#a298ac;letter-spacing:.02em}
+/* ===== 式神診断 =====
+   チップは星主シミュレーターの .ssChip を流用し、役割タグと
+   武器・覚醒・幻化のトグル、式神カードを追加する。 */
+.sgModeRow{display:flex;gap:8px;margin:6px 0 2px}
+.sgModeBtn{flex:1;min-height:48px;padding:10px 6px;font-size:15px;font-weight:bold;border-radius:14px;background:#eef6f1;border:2px solid #bcd8c2;color:#3e6b4a}
+.sgModeBtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.sgTag{font-size:10px;font-weight:bold;color:#fff;border-radius:999px;padding:1px 7px}
+.sgTag.buff{background:#5f9e6e}
+.sgTag.debuff{background:#8a5fc0}
+.sgTag.heal{background:#cf6f92}
+.ssChip.off{opacity:.45}
+.ssChip:disabled{cursor:not-allowed}
+.sgOptBox{background:#f7fbf4;border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:8px 0}
+.sgOptRow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 0;border-bottom:1px dashed #e2eee0}
+.sgOptRow:last-child{border-bottom:none}
+.sgOptName{font-weight:bold;font-size:14.5px;margin-right:2px}
+.sgOptBtn{min-height:36px;padding:4px 12px;font-size:13px;font-weight:bold;border-radius:999px;background:#fff;border:2px solid var(--line)}
+.sgOptBtn.on{background:#e9f4e2;border-color:var(--accent);color:var(--accent-deep)}
+.sgSummary{background:linear-gradient(160deg,#fdfaff,#f2f8ec);border:2px solid #cfe3c8;border-radius:18px;padding:14px 16px;margin:14px 0 6px}
+.sgSummaryTitle{font-weight:bold;font-size:17px;color:var(--accent-deep);margin-bottom:6px}
+.sgSummary p{margin:6px 0}
+.sgGroup{margin:8px 0;font-size:14.5px;line-height:1.65;background:#fff;border:1.5px solid #dcead4;border-radius:12px;padding:7px 12px}
+.sgGroupHead{font-weight:bold;color:var(--accent-deep);white-space:nowrap}
+.sgCard{border:2px solid #d9e8d2;border-radius:18px;padding:12px 14px;margin:12px 0;background:#fff}
+.sgCardHead{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:17px;font-weight:bold;color:var(--accent-deep);border-bottom:2px dashed #e2eee0;padding-bottom:6px;margin-bottom:8px}
+.sgBadge{font-size:11px;font-weight:bold;color:#fff;border-radius:999px;padding:1px 8px}
+.sgBadge.weapon{background:#c08a3e}
+.sgBadge.awaken{background:#b85e6c}
+.sgBadge.genka{background:#8a5fc0}
+.sgSkillList{list-style:none;margin:0;padding:0}
+.sgSkillList li{margin:7px 0;line-height:1.65;font-size:14.5px}
+.sgSkillKind{display:inline-block;font-size:11px;font-weight:bold;color:#fff;background:#7a9cc4;border-radius:6px;padding:0 7px;margin-right:6px;vertical-align:1px}
+.sgSkillKind.main{background:#d98a4a}
+.sgSkillKind.passive{background:#5f9e6e}
+.sgSkillName{font-weight:bold}
+.sgSkillCd{font-size:12px;color:#71667b}
+.sgExtra{border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14.5px;line-height:1.65}
+.sgExtra.weapon{background:#fdf6e9;border:1px solid #ecd9ae}
+.sgExtra.awaken{background:#fdf0f2;border:1px solid #efc3cb}
+.sgExtra.genka{background:#f4effc;border:1px solid #d9c8ee}
+.sgExtraTitle{font-weight:bold;font-size:13.5px;margin-bottom:2px}
+.sgSubHead{font-size:16px;color:var(--accent-deep);margin:18px 0 4px}
 </style>
 </head>
 <body>
@@ -395,6 +437,10 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <button class="tile" style="background:#fdf3e3" onclick="show('soudan')">
 <span class="emoji">🏫</span>相談室
 <small>負けた理由をステ比較で相談</small>
+</button>
+<button class="tile" style="background:#e9f5f0" onclick="show('shikigami')">
+<span class="emoji">⛩️</span>式神診断
+<small>今の編成の働きを見てみる</small>
 </button>
 </nav>
 
@@ -632,6 +678,30 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <div id="soudanAnswer"></div>
 </section>
 
+<section id="shikigami" class="panel" hidden>
+<button onclick="show('home')">← トップに戻る</button>
+<h2>⛩️ 式神診断</h2>
+<p>今使っている式神の編成を選ぶと、その構成がどんな働きをしているかを一緒に見てみるよ。式神はバフ・デバフで主人公を支える存在だから、「何を足してくれるか」の目線でまとめるね。</p>
+<h3>見方を選ぶ</h3>
+<div class="sgModeRow">
+<button type="button" class="sgModeBtn on" id="sgModeMainBtn" onclick="shikigamiSetMode('main')">本体のみ</button>
+<button type="button" class="sgModeBtn" id="sgModeCloneBtn" onclick="shikigamiSetMode('clone')">本体＋分身</button>
+</div>
+<h3>本体の編成 <span class="ssSupCount" id="sgMainCount"></span></h3>
+<div class="ssChips" id="sgMainChips"></div>
+<p class="note" id="sgMainHint" aria-live="polite"></p>
+<div id="sgMainOpts"></div>
+<div id="sgCloneBox" hidden>
+<h3>分身の編成 <span class="ssSupCount" id="sgCloneCount"></span></h3>
+<p class="note">分身は本体と同じ式神は選べないよ。分身のバフは本体にも届いて、デバフは本体が攻撃する敵にも効くから、支援型（バフ・デバフ役）が基本の考え方だよ。</p>
+<div class="ssChips" id="sgCloneChips"></div>
+<p class="note" id="sgCloneHint" aria-live="polite"></p>
+<div id="sgCloneOpts"></div>
+</div>
+<div id="sgResult"></div>
+<p class="note">効果の数字は、スキルレベル10時点の値を中心に載せているよ。実際の数値はレベルや育成の進み具合で変わるので、目安として見てね🐢</p>
+</section>
+
 <div class="footNote">
 <p>このサイトは、ファンが作った非公式の応援サイトです。ゲーム公式とは関係ありません。</p>
 <p>スクショの読み取りはお手伝いのためのもので、数字が読み間違うこともあります。診断の前に、数字が合っているか確認をお願いします。</p>
@@ -650,7 +720,7 @@ const fmt=n=>Number(n.toFixed(2)).toLocaleString('ja-JP');
 const clamp=(n,max)=>Math.min(max,Math.max(0,n));
 
 function show(id){
-  ['home','calc','scan','dictionary','growth','showcase','seishu','soudan'].forEach(k=>$(k).hidden=k!==id);
+  ['home','calc','scan','dictionary','growth','showcase','seishu','soudan','shikigami'].forEach(k=>$(k).hidden=k!==id);
   $('cheerBox').hidden=id!=='home';
   $('letterBox').hidden=id!=='home';
   if(id==='growth') renderGrowth();
@@ -4050,10 +4120,320 @@ function answerSoudan(force){
   out.innerHTML=h;
   out.scrollIntoView({block:'nearest'});
 }
+/* ================= 式神診断 =================
+   今の編成を選ぶと、その構成がどんなバフ・デバフを提供しているかを
+   まとめる「現状の診断」だけを行う。理想編成の提案・スコア付けはしない
+   （みんな考えて編成している、というゆみさんの方針）。
+   数値は shikigami.md（式神辞典）の lv10 基準の値を中心に載せる。 */
+const SG_ROLES={
+  buff:{label:'✨バフ',cls:'buff'},
+  debuff:{label:'😈デバフ',cls:'debuff'},
+  heal:{label:'💚回復',cls:'heal'}
+};
+const SHIKIGAMI=[
+ {name:'建御雷',role:'buff',tags:['攻撃力バフ','確定ダメージ'],
+  skills:[
+   {k:'通',n:'雷矢',cd:'冷却1秒',t:'敵に攻撃力400%分のダメージを付与する。'},
+   {k:'主',n:'雷霆照滅',cd:'冷却15秒',t:'前方の長方形範囲内の敵に、攻撃力4500%分のダメージを3回付与する。'},
+   {k:'受',n:'雷の武神',cd:'受動',t:'式神スキル発動で、攻撃力4500%分の確定ダメージを追加で付与し、主人公の攻撃力が50%上昇する。10秒持続。'}],
+  weapon:{t:'初回にHPが70%未満になった時、HPが全回復し、受動の持続時間が20%増加する。',tags:['回復']},
+  awaken:{t:'HPが50%を超えている時、追加で攻撃力ボーナスを20%獲得する。',tags:['攻撃力バフ']}},
+ {name:'聖典の刺客',role:'buff',tags:['急速バフ','全ダメージボーナス','守御バフ'],
+  skills:[
+   {k:'通',n:'聖堂打撃',cd:'冷却1秒',t:'敵に攻撃力400%分のダメージを2回付与する。'},
+   {k:'主',n:'天堂輝煌斬',cd:'冷却15秒',t:'円形範囲内の敵に、攻撃力9100%のダメージを2回付与する。'},
+   {k:'受',n:'不屈の意志',cd:'受動',t:'式神スキル発動時、急速が100%上昇する。HPが50%を超えている時は全ダメージが60%上昇し、HPが50%未満の時は守御が60%上昇する。10秒持続。'}],
+  weapon:{t:'12%の回避を獲得し、受動の持続時間が20%増加する。',tags:['回避バフ']},
+  awaken:{t:'急速が50%毎に、全般ダメージボーナスを5%獲得する（最大20%）。',tags:['全ダメージボーナス']}},
+ {name:'須佐之男',role:'buff',tags:['会心バフ','破撃バフ'],
+  skills:[
+   {k:'通',n:'荒潮斬',cd:'冷却1.5秒',t:'敵に攻撃力300%分のダメージを2回付与する。'},
+   {k:'主',n:'神嵐剣舞',cd:'冷却15秒',t:'前方の長方形範囲内の各敵に、攻撃力13600%分のダメージを付与する。'},
+   {k:'受',n:'天威',cd:'受動',t:'式神スキル発動時、会心と破撃が20%上昇する。10秒持続。発動時点で会心か破撃が100%に到達すると、追加で会心追加ダメージまたは破撃追加ダメージ30%を獲得する。10秒持続。'}],
+  weapon:{t:'追加で20%の会心ダメージを獲得し、受動の持続時間が20%増加する。',tags:['会心ダメバフ']},
+  awaken:{t:'式神スキルの発動時、10%の破霊と破霊ダメージを追加で獲得する。10秒持続。',tags:['破霊バフ','破霊ダメバフ']},
+  genka:{title:'天威',tags:['会心バフ','破撃バフ'],skills:[
+   {n:'玄虚上応',t:'通常攻撃と大技のダメージが80%上昇する。'},
+   {n:'妖魔討伐',t:'蕩魔天尊が提供する会心と破撃が150%上昇する。'},
+   {n:'玄武合体',t:'会心と破撃が200%に到達すると、30%の追加会心ダメージと追加破撃ダメージを獲得する。'}]}},
+ {name:'白骨夫人',role:'debuff',tags:['被ダメ増デバフ'],
+  skills:[
+   {k:'通',n:'心喰幻蝶',cd:'冷却1.5秒',t:'敵に攻撃力300%分のダメージを付与する。'},
+   {k:'主',n:'白骨法陣',cd:'冷却15秒',t:'敵の足元に5秒間持続する魔法を付与し、毎秒攻撃力2700%分のダメージを付与する。'},
+   {k:'受',n:'天滅形',cd:'受動',t:'式神スキルがダメージを付与するたびに、命中した敵ユニットの受けるダメージが40%増加する。5秒持続、最大3層まで重複。'}],
+  weapon:{t:'全ダメージが追加で20%上昇し、受動の持続時間が40%増加する。',tags:['全ダメージボーナス']},
+  awaken:{t:'式神スキル発動で、追加で20%の回避無視を獲得する。10秒持続。',tags:['回避無視バフ']},
+  genka:{title:'緋月苗祀',tags:['被ダメ増デバフ','破霊バフ'],skills:[
+   {n:'緋紅の刃',t:'通常攻撃と大技のダメージが80%上昇する。'},
+   {n:'蠱神奪魄',t:'天滅形が被ダメ増を付与する際、追加で30%の被ダメ増効果を付与する。5秒持続、最大3層まで重複。'},
+   {n:'祭天奪霊訣',t:'付与した被ダメ増状態の敵にダメージを与えると、破霊が30%上昇し、全般スキルボーナスが30%上昇する。'}]}},
+ {name:'迦具土',role:'debuff',tags:['会心ダメデバフ','破撃ダメデバフ','治療阻害'],
+  skills:[
+   {k:'通',n:'収穫の焔',cd:'冷却0.9秒',t:'敵に攻撃力400%分のダメージを2回付与する。'},
+   {k:'主',n:'死の舞',cd:'冷却15秒',t:'円形範囲内の敵に、攻撃力4300%分のダメージを4回付与する。'},
+   {k:'受',n:'炎の恵み',cd:'受動',t:'式神スキル発動時、命中した敵ユニットの会心ダメージ・破撃ダメージが50%減少し、受ける治療が50%減少する。10秒持続。'}],
+  weapon:{t:'40%の核心ダメボーナスを獲得し、受動の持続時間が20%増加する。',tags:['ダメボーナス']},
+  awaken:{t:'式神スキル発動時、現在の目標の守御が25%減少する。10秒持続。',tags:['守御デバフ']},
+  genka:{title:'天堂の炎',tags:['破霊ダメデバフ','回避デバフ'],skills:[
+   {n:'審判',t:'通常攻撃と大技のダメージが80%上昇する。'},
+   {n:'永火焚罪',t:'死の舞が敵ユニットに命中した時、追加で会心ダメージと破撃ダメージを60%減少させる。'},
+   {n:'神の光',t:'死の舞が敵ユニットに命中した時、敵の破霊ダメージを50%減少させる。敵のHPが50%未満の時、追加で回避を20%減少させる。'}]}},
+ {name:'高霊神',role:'buff',tags:['会心・破撃ダメバフ'],
+  skills:[
+   {k:'通',n:'滝撃',cd:'冷却1秒',t:'敵に攻撃力300%分のダメージを付与する。'},
+   {k:'主',n:'神雨万象',cd:'冷却15秒',t:'自身の円形範囲内の各敵に、攻撃力3200%分のダメージを3回付与する。'},
+   {k:'受',n:'禊の儀',cd:'受動',t:'式神スキル発動で、主人公の会心・破撃発動時のダメージが追加で8%上昇する。会心と破撃の同時発動時はダメージが加算される。10秒持続。'}],
+  weapon:{t:'追加で20%の破撃ボーナスを獲得し、受動の持続時間が20%増加する。',tags:['破撃バフ']},
+  awaken:{t:'式神スキル発動で、主人公の破霊発動時のダメージが追加で20%上昇する。受動の追加ダメージとの重複が可能。10秒持続。',tags:['破霊ダメバフ']}},
+ {name:'玉藻前',role:'debuff',tags:['被ダメ増デバフ'],
+  skills:[
+   {k:'通',n:'九尾幻火',cd:'冷却0.9秒',t:'敵に攻撃力300%分のダメージを付与する。'},
+   {k:'主',n:'幻惑の舞',cd:'冷却15秒',t:'自身の円形範囲内の各敵に、攻撃力2000%のダメージを5回付与する。'},
+   {k:'受',n:'魅の華',cd:'受動',t:'式神スキルが命中した敵は、受けるダメージが80%増加する。10秒持続。'}],
+  weapon:{t:'幻惑の舞のダメージが50%上昇し、被傷効果の持続時間が20%増加する。',tags:['被ダメ増デバフ']},
+  awaken:{t:'被傷増状態の敵に付与するダメージが、追加で15%上昇する。',tags:['被ダメ増デバフ']}},
+ {name:'孫悟空',role:'buff',tags:['会心ダメバフ','破撃ダメバフ','急速バフ'],
+  skills:[
+   {k:'通',n:'棒撃天門',cd:'冷却1秒',t:'敵に攻撃力400%分のダメージを付与する。'},
+   {k:'主',n:'法天象地',cd:'冷却15秒',t:'前方の円形範囲内の各敵に、攻撃力4500%分のダメージを3回付与する。'},
+   {k:'受',n:'断魔帰本',cd:'受動',t:'式神スキル発動で、主人公の会心ダメージ・破撃ダメージ・急速が12%上昇し、戦闘終了まで持続する。最大3層まで重複。'}],
+  weapon:{t:'法天象地発動時、50%の確率で2回発動する（各確率は独立して判定）。',tags:['スキル追加発動']},
+  awaken:{t:'断魔帰本の上昇で、追加で全般ダメージボーナスを7%獲得する。',tags:['全ダメージボーナス']},
+  genka:{title:'闘戦勝仏',tags:['回避無視バフ','破霊ダメバフ'],skills:[
+   {n:'山を担ぐ力',t:'棒撃天門と法天象地のダメージが80%上昇する。'},
+   {n:'火眼金睛',t:'断魔帰本は、毎層6%の回避無視と12%の破霊ダメージを追加する。'},
+   {n:'大品天仙訣',t:'断魔帰本が付与する会心ダメージ・破撃ダメージ・急速の効果が140%強化され、さらに最大層数が1層増加する。'}]}},
+ {name:'天照大神',role:'heal',tags:['回復','全ダメージボーナス','全ダメ軽減'],
+  skills:[
+   {k:'通',n:'日輪・陽焔',cd:'冷却1秒',t:'敵に攻撃力400%分のダメージを付与する。'},
+   {k:'主',n:'神炎・天照',cd:'冷却15秒',t:'前方の円形範囲内の各敵に、攻撃力13600%分のダメージを付与する。'},
+   {k:'受',n:'禊の儀',cd:'受動',t:'式神スキル発動で、主人公のHPを25%回復する。HPが50%以上なら全ダメージボーナス+10.5%、HPが50%未満なら全ダメージ軽減+10.5%。10秒持続。'}],
+  weapon:{t:'HP回復が超過した時、現在の目標にHP治療超過量20%分のダメージを付与し、受動の持続時間が20%増加する。',tags:['回復']},
+  awaken:{t:'追加で治癒ボーナス10%を獲得する。',tags:['回復']},
+  genka:{title:'統天闕',tags:['回復'],skills:[
+   {n:'天の輝き',t:'通常攻撃と大技のダメージが80%上昇する。'},
+   {n:'煌々神炎',t:'禊の儀が付与する全てのダメージボーナス／軽減の効果が200%強化される。'},
+   {n:'太陽顕現',t:'禊の儀は追加で、現在の損失HPの回復を毎秒4%獲得する。5秒持続。回復中は治療阻害と治療低下を受けない。'}]}},
+ {name:'魅惑の魔女',role:'buff',tags:['会心ダメバフ','破撃ダメバフ','破霊ダメバフ'],
+  skills:[
+   {k:'通',n:'収穫の鎌',cd:'冷却1.2秒',t:'敵に攻撃力400%分のダメージを2回付与する。'},
+   {k:'主',n:'深淵法陣',cd:'冷却15秒',t:'前方の長方形範囲内の敵に、攻撃力18200%のダメージを付与する。'},
+   {k:'受',n:'堕落の意志',cd:'受動',t:'式神スキル発動時、主人公の会心ダメージ・破撃ダメージ・破霊ダメージが28%上昇する。10秒持続。'}],
+  weapon:{t:'50%の急速を獲得し、受動の持続時間が20%増加する。',tags:['急速バフ']},
+  awaken:{t:'HPが50%を超えている時、12%の回避を獲得する。',tags:['回避バフ']},
+  genka:{title:'地獄遠征',tags:['全ダメージボーナス','守御無視バフ'],skills:[
+   {n:'遠征',t:'通常攻撃と大技のダメージが80%上昇する。'},
+   {n:'魔王軍勢',t:'堕落の意志が付与する会心ダメージ・破撃ダメージ・破霊ダメージが60%上昇する。'},
+   {n:'楽園崩壊',t:'堕落の意志が追加で、20%の全般ダメージボーナスと20%の守御無視を付与する。'}]}},
+ {name:'リュー',role:'buff',tags:['守御無視バフ','全ダメージボーナス'],
+  skills:[
+   {k:'通',n:'疾風斬華',cd:'冷却1秒',t:'敵に攻撃力400%分のダメージを付与する。'},
+   {k:'主',n:'疾風奮迅',cd:'冷却15秒',t:'長方形範囲内の敵に、攻撃力4400%分のダメージを3回付与する。'},
+   {k:'受',n:'正義の剣と翼',cd:'受動',t:'式神スキル発動後、5秒のあいだ守御無視を毎秒10%ずつ獲得する（最大4層まで重複、各3秒持続）。最大層に到達した時、50%の全般ダメージボーナスを獲得する。8秒持続。'}],
+  weapon:{t:'守御無視が最大層に到達した時、20%のスキル冷却短縮と30%の全ダメージボーナスを獲得する。8秒持続。',tags:['冷却短縮','全ダメージボーナス']},
+  awaken:{t:'会心ダメージが30%上昇する。',tags:['会心ダメバフ']}},
+ {name:'かぐや姫',role:'heal',tags:['回復'],
+  skills:[
+   {k:'通',n:'月華',cd:'冷却1.3秒',t:'敵に攻撃力400%分のダメージを付与する。'},
+   {k:'主',n:'満月還り',cd:'冷却15秒',t:'自身の円形範囲内の各敵に、攻撃力9900%分のダメージを付与する。'},
+   {k:'受',n:'竹取',cd:'受動',t:'式神スキル発動時、8秒間、毎秒主人公のHP上限6%分のHPを回復する。'}]},
+ {name:'白沢',role:'debuff',tags:['被ダメ増デバフ','治療阻害'],
+  skills:[
+   {k:'通',n:'辟邪',cd:'冷却1.35秒',t:'敵に攻撃力400%分のダメージを付与する。'},
+   {k:'主',n:'万妖帰命',cd:'冷却15秒',t:'前方の円形範囲内の各敵に、攻撃力9800%分のダメージを付与する。'},
+   {k:'受',n:'神識万界',cd:'受動',t:'式神スキルが命中した敵は治療阻害状態になり、受けるダメージが60%増加する。4秒持続。'}]}
+];
+let sgMode='main';
+let sgMain=[];
+let sgClone=[];
+const sgOpts={};
+function sgFind(name){ return SHIKIGAMI.find(d=>d.name===name); }
+function sgOptGet(side,name){
+  const key=side+':'+name;
+  if(!sgOpts[key]) sgOpts[key]={weapon:false,awaken:false,genka:false};
+  return sgOpts[key];
+}
+function shikigamiSetMode(m){
+  sgMode=m;
+  renderShikigami();
+}
+function shikigamiToggle(side,name){
+  const list=(side==='main')?sgMain:sgClone;
+  const i=list.indexOf(name);
+  if(i>=0){
+    list.splice(i,1);
+  }else{
+    if(side==='clone'&&sgMain.includes(name)) return;
+    if(list.length>=5){
+      renderShikigami();
+      $(side==='main'?'sgMainHint':'sgCloneHint').textContent='編成は5体までだよ🐢';
+      return;
+    }
+    list.push(name);
+  }
+  let removedFromClone='';
+  if(side==='main'&&sgMain.includes(name)){
+    const ci=sgClone.indexOf(name);
+    if(ci>=0){ sgClone.splice(ci,1); removedFromClone=name; }
+  }
+  renderShikigami();
+  if(removedFromClone) $('sgCloneHint').textContent='「'+removedFromClone+'」は本体に入れたので、分身からは外したよ。';
+}
+function shikigamiToggleOpt(side,name,kind){
+  const o=sgOptGet(side,name);
+  o[kind]=!o[kind];
+  renderShikigami();
+}
+function sgChipsHtml(side){
+  const list=(side==='main')?sgMain:sgClone;
+  return SHIKIGAMI.map(d=>{
+    const sel=list.includes(d.name);
+    const dup=(side==='clone'&&sgMain.includes(d.name));
+    const r=SG_ROLES[d.role];
+    return '<button type="button" class="ssChip'+(sel?' on':'')+(dup?' off':'')+'" data-name="'+d.name+'"'+(dup?' disabled':'')+' onclick="shikigamiToggle(\''+side+'\',\''+d.name+'\')">'+d.name+'<span class="sgTag '+r.cls+'">'+r.label+'</span></button>';
+  }).join('');
+}
+function sgOptsHtml(side){
+  const list=(side==='main')?sgMain:sgClone;
+  let rows='';
+  list.forEach(n=>{
+    const d=sgFind(n), o=sgOptGet(side,n);
+    if(!d.weapon&&!d.awaken&&!d.genka) return;
+    let btns='';
+    if(d.weapon) btns+='<button type="button" class="sgOptBtn'+(o.weapon?' on':'')+'" onclick="shikigamiToggleOpt(\''+side+'\',\''+n+'\',\'weapon\')">武器あり</button>';
+    if(d.awaken) btns+='<button type="button" class="sgOptBtn'+(o.awaken?' on':'')+'" onclick="shikigamiToggleOpt(\''+side+'\',\''+n+'\',\'awaken\')">覚醒済み</button>';
+    if(d.genka) btns+='<button type="button" class="sgOptBtn'+(o.genka?' on':'')+'" onclick="shikigamiToggleOpt(\''+side+'\',\''+n+'\',\'genka\')">幻化済み</button>';
+    rows+='<div class="sgOptRow"><span class="sgOptName">'+n+'</span>'+btns+'</div>';
+  });
+  if(!rows) return '';
+  return '<div class="sgOptBox"><div style="font-weight:bold;font-size:13.5px;color:#71667b;margin-bottom:2px">持っているもの・済んでいるものを押すと、その分の効果も重ねて見られるよ</div>'+rows+'</div>';
+}
+function sgCollectTags(side){
+  const list=(side==='main')?sgMain:sgClone;
+  const tags=[];
+  const push=t=>{ if(!tags.includes(t)) tags.push(t); };
+  list.forEach(n=>{
+    const d=sgFind(n), o=sgOptGet(side,n);
+    d.tags.forEach(push);
+    if(o.weapon&&d.weapon) d.weapon.tags.forEach(push);
+    if(o.awaken&&d.awaken) d.awaken.tags.forEach(push);
+    if(o.genka&&d.genka) d.genka.tags.forEach(push);
+  });
+  return tags;
+}
+/* 傾向は、同じ型の文章を並べずグループ見出し＋短い項目で見せる
+   （2026-12-10 ゆみさん「読みずらい」フィードバック対応）。
+   グループは「バフ／デバフ／回復」の3分類（式神＝バフ・デバフ要員という
+   ゆみさんのイメージに合わせた、同日の追加希望）。 */
+const SG_TAG_GROUPS=[
+ {key:'buff',head:'✨ バフ',tendency:'バフが多めの編成だよ',items:[
+  ['会心バフ','会心'],['会心ダメバフ','会心ダメージ'],['会心・破撃ダメバフ','会心・破撃ダメージ'],
+  ['破撃バフ','破撃'],['破撃ダメバフ','破撃ダメージ'],
+  ['破霊バフ','破霊'],['破霊ダメバフ','破霊ダメージ'],
+  ['急速バフ','急速'],['攻撃力バフ','攻撃力'],
+  ['全ダメージボーナス','全ダメージ'],['ダメボーナス','ダメージボーナス'],
+  ['守御バフ','守御'],['守御無視バフ','守御無視'],
+  ['回避バフ','回避'],['回避無視バフ','回避無視'],
+  ['冷却短縮','冷却短縮'],['全ダメ軽減','全ダメ軽減'],
+  ['確定ダメージ','確定ダメージ'],['スキル追加発動','スキル追加発動']]},
+ {key:'debuff',head:'😈 デバフ',tendency:'デバフで崩す編成だよ',items:[
+  ['被ダメ増デバフ','被ダメ増'],['治療阻害','治療阻害'],['治療低下','治療低下'],
+  ['会心ダメデバフ','会心ダメ低下'],['破撃ダメデバフ','破撃ダメ低下'],['破霊ダメデバフ','破霊ダメ低下'],
+  ['守御デバフ','守御低下'],['回避デバフ','回避低下']]},
+ {key:'heal',head:'💚 回復',tendency:'回復で支える編成だよ',items:[
+  ['回復','回復'],['継続回復','継続回復'],['損失HP回復','損失HP回復']]}
+];
+function sgTagGroups(tags){
+  return SG_TAG_GROUPS
+    .map(g=>({key:g.key,head:g.head,tendency:g.tendency,items:g.items.filter(pair=>tags.includes(pair[0])).map(pair=>pair[1])}))
+    .filter(g=>g.items.length);
+}
+function sgTendency(groups){
+  if(!groups.length) return '';
+  const max=Math.max.apply(null,groups.map(g=>g.items.length));
+  const top=groups.filter(g=>g.items.length===max);
+  let t=(top.length===1)?top[0].tendency:'いろんな働きがバランスよく入った編成だよ';
+  const hasHeal=groups.some(g=>g.key==='heal');
+  if(hasHeal && !top.some(g=>g.key==='heal')) t+='。回復も入っているよ';
+  return t+'。';
+}
+function sgSummaryHtml(side){
+  const list=(side==='main')?sgMain:sgClone;
+  const label=(side==='main')?'本体':'分身';
+  const tags=sgCollectTags(side);
+  let h='<div class="sgSummary"><div class="sgSummaryTitle">'+label+'の構成：今はこんな感じだね🐢</div>';
+  const groups=sgTagGroups(tags);
+  const tendency=sgTendency(groups);
+  if(tendency) h+='<p>'+tendency+'</p>';
+  groups.forEach(g=>{ h+='<div class="sgGroup"><span class="sgGroupHead">'+g.head+'：</span>'+g.items.join('・')+'</div>'; });
+  let w=0,a=0,g=0;
+  list.forEach(n=>{ const d=sgFind(n), o=sgOptGet(side,n); if(o.weapon&&d.weapon) w++; if(o.awaken&&d.awaken) a++; if(o.genka&&d.genka) g++; });
+  const parts=[];
+  if(w) parts.push('武器を持っている子が'+w+'体');
+  if(a) parts.push('覚醒している子が'+a+'体');
+  if(g) parts.push('幻化している子が'+g+'体');
+  if(parts.length) h+='<p>'+parts.join('、')+'入っているよ。</p>';
+  if(side==='clone') h+='<p>分身のバフは本体にも届いて、デバフは本体が攻撃する敵にも効くよ。長く生きて後押しを届ける支援役、という目線で見てみてね。</p>';
+  h+='</div>';
+  return h;
+}
+function sgCardHtml(side,name){
+  const d=sgFind(name), o=sgOptGet(side,name), r=SG_ROLES[d.role];
+  let h='<div class="sgCard"><div class="sgCardHead">'+d.name+'<span class="sgTag '+r.cls+'">'+r.label+'</span>';
+  if(o.weapon&&d.weapon) h+='<span class="sgBadge weapon">武器あり</span>';
+  if(o.awaken&&d.awaken) h+='<span class="sgBadge awaken">覚醒済み</span>';
+  if(o.genka&&d.genka) h+='<span class="sgBadge genka">幻化済み</span>';
+  h+='</div><ul class="sgSkillList">';
+  d.skills.forEach(s=>{
+    const kc=(s.k==='主')?' main':((s.k==='受')?' passive':'');
+    h+='<li><span class="sgSkillKind'+kc+'">'+s.k+'</span><span class="sgSkillName">'+s.n+'</span> <span class="sgSkillCd">（'+s.cd+'）</span><br>'+s.t+'</li>';
+  });
+  h+='</ul>';
+  if(o.weapon&&d.weapon) h+='<div class="sgExtra weapon"><div class="sgExtraTitle">🗡️ 専用武器の効果</div>'+d.weapon.t+'</div>';
+  if(o.awaken&&d.awaken) h+='<div class="sgExtra awaken"><div class="sgExtraTitle">🌟 覚醒効果</div>'+d.awaken.t+'</div>';
+  if(o.genka&&d.genka){
+    h+='<div class="sgExtra genka"><div class="sgExtraTitle">🦋 幻化「'+d.genka.title+'」のスキル</div>';
+    d.genka.skills.forEach(s=>{ h+='<div style="margin:4px 0"><strong>'+s.n+'</strong>：'+s.t+'</div>'; });
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+function renderShikigami(){
+  $('sgModeMainBtn').classList.toggle('on',sgMode==='main');
+  $('sgModeCloneBtn').classList.toggle('on',sgMode==='clone');
+  $('sgCloneBox').hidden=(sgMode!=='clone');
+  $('sgMainChips').innerHTML=sgChipsHtml('main');
+  $('sgCloneChips').innerHTML=sgChipsHtml('clone');
+  $('sgMainCount').textContent='（'+sgMain.length+'/5体）';
+  $('sgCloneCount').textContent='（'+sgClone.length+'/5体）';
+  $('sgMainOpts').innerHTML=sgOptsHtml('main');
+  $('sgCloneOpts').innerHTML=sgOptsHtml('clone');
+  let h='';
+  if(!sgMain.length){
+    h='<div class="sgSummary"><div class="sgSummaryTitle">まずは本体の編成を選んでみてね🐢</div><p>今使っている式神をタップすると、その構成がどんな働きをしているかをまとめるよ。</p></div>';
+  }else{
+    h+=sgSummaryHtml('main');
+    h+='<h3 class="sgSubHead">本体の式神</h3>';
+    h+=sgMain.map(n=>sgCardHtml('main',n)).join('');
+    if(sgMode==='clone'){
+      if(sgClone.length){
+        h+=sgSummaryHtml('clone');
+        h+='<h3 class="sgSubHead">分身の式神</h3>';
+        h+=sgClone.map(n=>sgCardHtml('clone',n)).join('');
+      }else{
+        h+='<p class="note">分身の編成も選ぶと、そちらの構成も一緒に見られるよ。</p>';
+      }
+    }
+  }
+  $('sgResult').innerHTML=h;
+}
+function initShikigami(){ renderShikigami(); }
+
 setTraitRows([]);
 initNameCand();
 initSeishu();
 initSoudan();
+initShikigami();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
