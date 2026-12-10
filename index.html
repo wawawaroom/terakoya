@@ -58,6 +58,9 @@ input[type=number],select,textarea{width:100%;min-width:0;border:1px solid #cfe0
 input[type=file]{max-width:100%;margin:12px 0;font-size:16px}
 .result{background:var(--soft-green);border-radius:16px;padding:16px;text-align:center;margin-top:16px}
 .big{font-size:32px;font-weight:bold;color:var(--accent-deep)}
+.dmgBar{display:flex;height:22px;border-radius:11px;overflow:hidden;margin:10px 0 4px;background:#f6ddd8}
+.dmgBar .kept{background:#7fb069}
+.dmgBar .taken{background:#e07a5f}
 .note{font-size:12px;color:#71667b;line-height:1.7}
 table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:8px 3px;border-bottom:1px solid #e6f0e3;text-align:center}
@@ -417,7 +420,7 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 </button>
 <button class="tile" style="background:#eef6ec" onclick="show('calc')">
 <span class="emoji">🧮</span>ステータス計算機
-<small>7種類の計算機</small>
+<small>8種類の計算機</small>
 </button>
 <button class="tile" style="background:var(--soft-blue)" onclick="show('dictionary')">
 <span class="emoji">📚</span>ステータス辞典
@@ -495,6 +498,7 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <option>破撃</option>
 <option>破霊</option>
 <option>急速</option>
+<option>ダメージ軽減</option>
 </select>
 <div id="fields"></div>
 <div id="calcResult" class="result"></div>
@@ -908,6 +912,8 @@ function build(){
     h=field('a','主動スキル冷却時間（秒）',30)+field('b','受動スキル持続時間（秒）',25)+field('c','現在の冷却短縮（％）',20);
   }else if(k==='急速'){
     h=field('a','急速（％）',100)+field('b','戦闘時間（秒）',30)+field('c','相手の有効回避率（％）',50);
+  }else if(k==='ダメージ軽減'){
+    h=field('a','自分の全般ダメ軽減（％）',740)+field('b','相手の全般ダメボーナス（％）',660)+field('c','自分の守御（％）',450)+field('d','相手の守御無視（％）',349)+field('e','今のHP（％）',15);
   }else{
     h=field('a','自身の'+k,230)+field('b','相手の'+k+'抵抗',200)+field('c','自身の'+k+'ダメ',280)+field('d','相手の'+k+'ブロック',250);
   }
@@ -922,7 +928,7 @@ function num(id){
 }
 function calculate(){
   const k=$('kind').value;
-  const a=num('a'),b=num('b'),c=num('c'),d=num('d');
+  const a=num('a'),b=num('b'),c=num('c'),d=num('d'),e=num('e');
   let h='';
   if(a===null||b===null){
     $('calcResult').textContent='数値を入力してください';
@@ -957,6 +963,27 @@ function calculate(){
     h+='<p>命中期待回数：'+fmt(n*(1-c/100))+'回</p>';
     h+='急速0％との差：＋'+fmt(a*.4)+'％';
     h+='<small>基本1.5回/秒と仮定。正式な仕様・上限は未確認。</small>';
+  }else if(k==='ダメージ軽減'){
+    if(c===null||d===null||e===null){
+      $('calcResult').textContent='全項目を入力してください';
+      return;
+    }
+    const effCut=Math.min(70,Math.max(0,a-b));
+    const maxGuard=Math.min(90,Math.max(0,c-d));
+    const hp=Math.min(100,Math.max(15,e));
+    const effGuard=maxGuard*(100-hp)/85;
+    const afterCut=100-effCut;
+    const taken=(afterCut/100)*(100-effGuard);
+    const total=100-taken;
+    h='合計軽減率<div class="big">'+fmt(total)+'％</div>';
+    h+='実際に受けるダメージ：'+fmt(taken)+'％';
+    h+='<div class="dmgBar"><div class="kept" style="width:'+total.toFixed(2)+'%"></div><div class="taken" style="width:'+taken.toFixed(2)+'%"></div></div>';
+    h+='<small>🟩 軽減分 '+fmt(total)+'％　🟥 受ける分 '+fmt(taken)+'％</small>';
+    h+='<p>全般ダメ軽減（実効 '+fmt(effCut)+'％）で残り '+fmt(afterCut)+'％ → 守御（実効 '+fmt(effGuard)+'％）で残り '+fmt(taken)+'％</p>';
+    h+='守御は差し引き後の最大 '+fmt(maxGuard)+'％ に対して、HP '+fmt(hp)+'％ の今は実効 '+fmt(effGuard)+'％<br>';
+    h+='元ダメージ100万の場合、受けるダメージは約'+fmt(Math.round(1000000*taken/100));
+    h+='<p><small>※ 守御はHPが減るほど効く効果です（HP100％で0、HP15％で最大）。差し引き後の守御を最大値として、HPが減った割合ぶんだけ効く計算式で計算しています。</small></p>';
+    h+='<small>上限（全般ダメ軽減70％／守御90％）と、2つが別々の乗算枠で計算される仕様は運営確認済みです。</small>';
   }else{
     if(c===null||d===null){
       $('calcResult').textContent='全項目を入力してください';
