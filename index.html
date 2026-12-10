@@ -244,6 +244,15 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 .cheerBtn{font-size:18px}
 .cheerCount{font-size:15px;font-weight:bold;color:var(--accent-deep);margin:12px 0 4px}
 .cheerReset{margin-top:10px;min-height:40px;padding:8px 14px;font-size:13px;background:#fff}
+/* ===== わわわへのお手紙 ===== */
+.letter{text-align:center}
+.letter h2{border-bottom:none;padding-bottom:0}
+.letterDesc{font-size:14px;line-height:1.8;margin:0 0 14px}
+.letterBtns{display:flex;flex-direction:column;gap:10px;max-width:360px;margin:0 auto}
+.letterBtn{display:block;padding:13px 10px;font-size:16px;font-weight:bold;border-radius:14px;text-decoration:none;border:2px solid var(--line);color:#4a3f35;box-shadow:0 2px 5px rgba(95,158,110,.12)}
+.letterBtnWish{background:var(--soft-yellow)}
+.letterBtnBug{background:var(--soft-pink)}
+.letterBtnLove{background:#f3eefb}
 /* ===== カメガチャ ===== */
 .gachaBox{margin-top:20px;border-top:2px dashed var(--line);padding-top:16px}
 .gachaTitle{font-size:19px;color:var(--accent-deep);margin:0 0 6px}
@@ -416,6 +425,17 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <div class="gachaShelf" id="gachaShelf"></div>
 </div>
 <button type="button" class="cheerReset" onclick="cheerReset()">たまごから育て直す（リセット）</button>
+</section>
+
+<section id="letterBox" class="panel letter">
+<h2>💌 わわわへのお手紙</h2>
+<p class="letterDesc">サイトへの要望・不具合・感想など、わわわへのお手紙はここから送れるよ。<br>届いたお手紙は、亀田さん🐢が受け取って、種類ごとに分けて わわわ に届けるよ🍀<br>全部の要望に応えられるわけじゃないけど、届いたお手紙は全部読むよ。</p>
+<div class="letterBtns">
+<a class="letterBtn letterBtnWish" href="mailto:wawawaroom@muse.ai?subject=%E3%80%90%E5%AF%BA%E5%AD%90%E5%B1%8B%E3%80%91%E8%A6%81%E6%9C%9B&amp;body=%E3%81%BB%E3%81%97%E3%81%84%E6%A9%9F%E8%83%BD%E3%82%84%E3%80%81%E3%81%93%E3%81%86%E3%81%AA%E3%81%A3%E3%81%9F%E3%82%89%E3%81%84%E3%81%84%E3%81%AA%E3%81%A8%E6%80%9D%E3%81%86%E3%81%93%E3%81%A8%E3%82%92%E6%9B%B8%E3%81%84%E3%81%A6%E3%81%AD%F0%9F%90%A2%0A%0A">💡 要望を送る</a>
+<a class="letterBtn letterBtnBug" href="mailto:wawawaroom@muse.ai?subject=%E3%80%90%E5%AF%BA%E5%AD%90%E5%B1%8B%E3%80%91%E4%B8%8D%E5%85%B7%E5%90%88%E3%81%AE%E5%A0%B1%E5%91%8A&amp;body=%E4%BD%BF%E3%81%A3%E3%81%9F%E6%A9%9F%E8%83%BD%EF%BC%9A%0A%E8%B5%B7%E3%81%8D%E3%81%9F%E3%81%93%E3%81%A8%EF%BC%9A%0A%E4%BD%BF%E3%81%A3%E3%81%A6%E3%81%84%E3%82%8B%E7%AB%AF%E6%9C%AB%EF%BC%88%E5%88%86%E3%81%8B%E3%82%8B%E7%AF%84%E5%9B%B2%E3%81%A7%EF%BC%89%EF%BC%9A%0A">🐛 不具合を伝える</a>
+<a class="letterBtn letterBtnLove" href="mailto:wawawaroom@muse.ai?subject=%E3%80%90%E5%AF%BA%E5%AD%90%E5%B1%8B%E3%80%91%E6%84%9F%E6%83%B3%E3%83%BB%E5%BF%9C%E6%8F%B4&amp;body=%E3%82%B5%E3%82%A4%E3%83%88%E3%81%AE%E6%84%9F%E6%83%B3%E3%82%84%E5%BF%9C%E6%8F%B4%E3%83%A1%E3%83%83%E3%82%BB%E3%83%BC%E3%82%B8%E3%82%92%E6%9B%B8%E3%81%84%E3%81%A6%E3%81%AD%F0%9F%90%A2%F0%9F%8D%80%0A%0A">💌 感想・応援を送る</a>
+</div>
+<p class="note">ボタンを押すと、あなたのメールアプリが開くよ（宛先：wawawaroom@muse.ai／亀田さん🐢が受け取って わわわ に届けるよ）。</p>
 </section>
 
 <section id="calc" class="panel" hidden>
@@ -632,6 +652,7 @@ const clamp=(n,max)=>Math.min(max,Math.max(0,n));
 function show(id){
   ['home','calc','scan','dictionary','growth','showcase','seishu','soudan'].forEach(k=>$(k).hidden=k!==id);
   $('cheerBox').hidden=id!=='home';
+  $('letterBox').hidden=id!=='home';
   if(id==='growth') renderGrowth();
   window.scrollTo(0,0);
 }
