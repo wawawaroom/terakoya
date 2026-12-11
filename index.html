@@ -4072,6 +4072,24 @@ function soudanJudge(e,m,pow){
     capStrengths.push({key:'zenpanCap',text:'あなたの全般ダメ軽減（'+fmt(m['全般ダメ軽減'])+'）は、相手の全般ダメボーナス（'+fmt(e['全般ダメボーナス'])+'）を差し引いても上限の70%まで効いているよ'});
   if(pair('守御無視','守御')&&m['守御']-e['守御無視']>=90)
     capStrengths.push({key:'shugoCap',text:'あなたの守御（'+fmt(m['守御'])+'）は、相手の守御無視（'+fmt(e['守御無視'])+'）を差し引いても上限の90%まで届いているよ'});
+  /* --- 防御貫通（運営確認済みの仕様） ---
+     相手の防御貫通を1上回るごとに、相手の防御力を0.01%低下させる
+     （上限は相手の防御力の50%）。入力は「万」単位なので、差の
+     実数値は差（万）×10000、低下割合は差（万）×100（%）になる。
+     同値・空欄のときは表示しない。 */
+  let penNote=null;
+  if(has(e,'防御貫通')&&has(m,'防御貫通')&&m['防御貫通']!==e['防御貫通']){
+    const diffWan=m['防御貫通']-e['防御貫通'];
+    const pct=Math.min(50,Math.abs(diffWan)*100);
+    const capped=Math.abs(diffWan)*100>=50;
+    if(diffWan>0){
+      penNote={side:'mine',pct:pct,capped:capped,
+        text:'あなたの防御貫通（'+fmt(m['防御貫通'])+'万）は相手（'+fmt(e['防御貫通'])+'万）を上回っていて、相手の防御力を'+(capped?'上限の':'約')+fmt(pct)+'%低下させているよ'};
+    }else{
+      penNote={side:'foe',pct:pct,capped:capped,
+        text:'相手の防御貫通（'+fmt(e['防御貫通'])+'万）が上回っていて、あなたの防御力が'+(capped?'上限の':'約')+fmt(pct)+'%低下しているよ。防御貫通をあと'+fmt(-diffWan)+'万くらい伸ばせたら、ここは並べるよ'};
+    }
+  }
   /* 守御に触れた答えには、HPが減るほど効いてくるという前提を
      短く添える（HP満タンでは効かないので、数字の大きさだけで
      読むと誤解しやすいため）。表示位置は、強み側で触れたら
@@ -4121,7 +4139,7 @@ function soudanJudge(e,m,pow){
     typeLine='一番惜しかったのは'+closest.close+'。あと少しで並ぶところだったよ';
   }
   else typeLine='ステ比較では、特に崩されやすい所が見当たらない相手だよ';
-  return {factors:factors,topWins:topWins,capStrengths:capStrengths,shugoNote:shugoNote,shugoNotePos:shugoNotePos,cntM:cntM,cntE:cntE,verdict:verdict,typeLine:typeLine,nextHead:nextHead,nextText:nextText};
+  return {factors:factors,topWins:topWins,capStrengths:capStrengths,penNote:penNote,shugoNote:shugoNote,shugoNotePos:shugoNotePos,cntM:cntM,cntE:cntE,verdict:verdict,typeLine:typeLine,nextHead:nextHead,nextText:nextText};
 }
 function soudanReadInputs(){
   const num=id=>{ const v=$(id).value.trim(); if(v==='') return null; const n=Number(v); return isFinite(n)?n:null; };
@@ -4172,6 +4190,8 @@ function answerSoudan(force){
       h+='<p>上限まで届いている強みもあるよ：</p><ul>'+r.capStrengths.map(c=>'<li>'+c.text+'</li>').join('')+'</ul>';
     }
     if(r.shugoNote&&r.shugoNotePos==='win') h+='<p>'+r.shugoNote+'</p>';
+    /* 防御貫通の差による防御力低下（運営確認済みの仕様） */
+    if(r.penNote) h+='<p>🗡️ '+r.penNote.text+'</p>';
     /* 3. 負けそうな要素 */
     h+='<h3>🔍 負けそうな要素</h3>';
     if(r.factors.length){
