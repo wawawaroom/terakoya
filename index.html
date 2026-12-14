@@ -226,7 +226,18 @@ td.missing-name{color:#b03a4e;font-weight:bold}
 footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 .cheer{text-align:center}
 .cheer h2{border-bottom:none;padding-bottom:0}
-.cheerStageWrap{position:relative;padding-top:4px}
+.cheerStageWrap{position:relative;padding:12px 6px 8px;border-radius:18px;transition:background .6s ease}
+.cheerBgPlain{background:transparent}
+.cheerBgGrass{background:linear-gradient(180deg,#eef9e6,#d8efc2)}
+.cheerBgFlower{background:linear-gradient(180deg,#fdeef6,#e3f4d2)}
+.cheerBgSea{background:linear-gradient(180deg,#dcf3fb 55%,#f8edc8)}
+.cheerBgSunset{background:linear-gradient(180deg,#ffe7c4,#ffd6e2)}
+.cheerBgStar{background:linear-gradient(180deg,#a9b8e6,#cdbfec)}
+.cheerBgGold{background:linear-gradient(180deg,#fdf4cf,#f9e096)}
+.cheerBgRainbow{background:linear-gradient(100deg,#ffe4e4,#ffefd4,#fffccf,#e2f7d8,#d8f0fb,#e9defa)}
+.cheerBgNight{background:linear-gradient(180deg,#8fa3dd,#b7a8e0)}
+.cheerBgDawn{background:linear-gradient(180deg,#ffd9a0,#ffc7d6 60%,#e8f3d8)}
+.cheerBgLegend{background:linear-gradient(100deg,#fdf0b8,#ffe9f2,#e6f9e0,#e0f2fd,#f3e8fd)}
 .cheerStage{display:inline-block;line-height:1.25;transition:font-size .3s ease}
 .cheerPop{animation:cheerPop .45s ease}
 @keyframes cheerPop{0%{transform:scale(1)}35%{transform:scale(1.22) rotate(-3deg)}70%{transform:scale(.96)}100%{transform:scale(1)}}
@@ -241,6 +252,14 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 .cheerHatCrown{left:0;bottom:58%;font-size:36px;transform:rotate(-10deg)}
 .cheerHatTower{right:-2%;bottom:62%;font-size:42px}
 .cheerRainbow{position:absolute;left:50%;bottom:66%;transform:translateX(-50%);font-size:58px;z-index:0;opacity:.9;pointer-events:none;line-height:1}
+.cheerOutfit{position:absolute;z-index:3;pointer-events:none;line-height:1}
+.cheerOutfitTop{left:54%;bottom:63%}
+.cheerOutfitFace{left:63%;bottom:30%}
+.cheerOutfitNeck{left:58%;bottom:4%}
+.cheerOutfitRow{margin:0 0 10px}
+.cheerOutfitBtn{min-width:44px;min-height:44px;font-size:22px;padding:4px 8px;margin:2px 3px;background:#fff;border:2px solid #e6dbc4;border-radius:12px;cursor:pointer;line-height:1.2}
+.cheerOutfitBtnOn{border-color:var(--accent-deep);background:#fdf3e3}
+.cheerOutfitOff{font-size:13px;font-weight:bold;color:var(--accent-deep)}
 .cheerBabies{font-size:25px;letter-spacing:30px;padding-left:30px;min-height:0;margin-top:-4px}
 .cheerFlowers{font-size:24px;letter-spacing:4px;min-height:32px;margin-top:2px}
 .cheerMsg{font-weight:bold;color:var(--accent-deep);margin:8px 0 12px}
@@ -451,11 +470,12 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <h2>🐢 応援ボタン</h2>
 <p>このサイトが役に立ったら、応援タップしてね🐢<br>タップするたびに、あなたのスマホの中でカメが育って、節目で花が咲くよ🌸</p>
 <div class="cheerStageWrap">
-<span class="cheerFigure" id="cheerFigure"><span class="cheerRainbow" id="cheerRainbow" aria-hidden="true" hidden>🌈</span><span class="cheerStage" id="cheerStage" aria-hidden="true">🥚</span><span class="cheerHat cheerHatCrown" id="cheerCrown" aria-hidden="true" hidden>👑</span><span class="cheerHat cheerHatTower" id="cheerTower" aria-hidden="true" hidden>🏯</span></span>
+<span class="cheerFigure" id="cheerFigure"><span class="cheerRainbow" id="cheerRainbow" aria-hidden="true" hidden>🌈</span><span class="cheerStage" id="cheerStage" aria-hidden="true">🥚</span><span class="cheerHat cheerHatCrown" id="cheerCrown" aria-hidden="true" hidden>👑</span><span class="cheerHat cheerHatTower" id="cheerTower" aria-hidden="true" hidden>🏯</span><span class="cheerOutfit" id="cheerOutfit" aria-hidden="true" hidden></span></span>
 <div class="cheerBabies" id="cheerBabies" aria-hidden="true"></div>
 <div class="cheerFlowers" id="cheerFlowers" aria-hidden="true"></div>
 </div>
 <p class="cheerMsg" id="cheerMsg" aria-live="polite">まだたまごだよ。タップしてカメを育ててみてね🐢</p>
+<div class="cheerOutfitRow" id="cheerOutfitRow" hidden></div>
 <button class="primary cheerBtn" type="button" onclick="cheerTap()">🐢 応援する！</button>
 <p class="cheerCount" id="cheerCount">あなたのスマホでの応援：0回</p>
 <p class="note">応援の回数は、作った人の励みになるよう集計にも送っています（個人が分かる情報は送りません）。カメの育ち具合は、この端末だけに残ります。</p>
@@ -771,6 +791,61 @@ const CHEER_STAGES=[
 function cheerLoad(){ try{ const n=parseInt(localStorage.getItem(CHEER_KEY)||'0',10); return isNaN(n)?0:Math.max(0,n); }catch(e){ return 0; } }
 function cheerSave(n){ try{ localStorage.setItem(CHEER_KEY,String(n)); }catch(e){} }
 function cheerStageFor(n){ let cur=CHEER_STAGES[0]; for(const s of CHEER_STAGES){ if(n>=s.min) cur=s; } return cur; }
+const CHEER_BGS=[
+ {min:0,cls:'cheerBgPlain'},
+ {min:1000,cls:'cheerBgRainbow'},
+ {min:1250,cls:'cheerBgFlower'},
+ {min:1500,cls:'cheerBgNight'},
+ {min:2000,cls:'cheerBgDawn'},
+ {min:2500,cls:'cheerBgSunset'},
+ {min:3000,cls:'cheerBgLegend'}
+];
+function cheerBgFor(n){ let cur=CHEER_BGS[0]; for(const b of CHEER_BGS){ if(n>=b.min) cur=b; } return cur; }
+const OUTFIT_KEY='terakoya_outfit_v1';
+const CHEER_OUTFITS=[
+ {id:'ribbon',emoji:'🎀',min:1000,pos:'Top'},
+ {id:'hat',emoji:'👒',min:1250,pos:'Top'},
+ {id:'sunglasses',emoji:'🕶️',min:1500,pos:'Face'},
+ {id:'flowercrown',emoji:'🌸',min:2000,pos:'Top'},
+ {id:'scarf',emoji:'🧣',min:2500,pos:'Neck'},
+ {id:'star',emoji:'⭐',min:3000,pos:'Top'}
+];
+function outfitLoad(){ try{ const v=localStorage.getItem(OUTFIT_KEY); return v?v:'none'; }catch(e){ return 'none'; } }
+function outfitSave(id){ try{ localStorage.setItem(OUTFIT_KEY,id); }catch(e){} }
+function outfitSelect(id){ outfitSave(id); cheerRender(); }
+function outfitRender(n,s){
+  const row=$('cheerOutfitRow'), ov=$('cheerOutfit');
+  const sel=outfitLoad();
+  const selDef=CHEER_OUTFITS.find(o=>o.id===sel);
+  if(ov){
+    if(n>0&&selDef&&n>=selDef.min){
+      ov.hidden=false; ov.textContent=selDef.emoji;
+      ov.className='cheerOutfit cheerOutfit'+selDef.pos;
+      ov.style.fontSize=Math.round(s.size*0.45)+'px';
+    }else{ ov.hidden=true; ov.textContent=''; }
+  }
+  if(row){
+    const unlocked=CHEER_OUTFITS.filter(o=>n>=o.min);
+    if(unlocked.length===0){ row.hidden=true; row.innerHTML=''; }
+    else{
+      row.hidden=false; row.innerHTML='';
+      for(const o of unlocked){
+        const b=document.createElement('button');
+        b.type='button';
+        b.className='cheerOutfitBtn'+(sel===o.id?' cheerOutfitBtnOn':'');
+        b.textContent=o.emoji;
+        b.addEventListener('click',()=>outfitSelect(o.id));
+        row.appendChild(b);
+      }
+      const off=document.createElement('button');
+      off.type='button';
+      off.className='cheerOutfitBtn cheerOutfitOff'+(sel==='none'?' cheerOutfitBtnOn':'');
+      off.textContent='はずす';
+      off.addEventListener('click',()=>outfitSelect('none'));
+      row.appendChild(off);
+    }
+  }
+}
 function cheerRender(){
   const st=$('cheerStage'); if(!st) return;
   const n=cheerLoad(), s=cheerStageFor(n);
@@ -784,6 +859,9 @@ function cheerRender(){
   const tw=$('cheerTower'); if(tw) tw.hidden=!s.tower;
   const rb=$('cheerRainbow'); if(rb) rb.hidden=!s.rainbow;
   const bb=$('cheerBabies'); if(bb) bb.textContent=s.babies?'🐢 🐢':'';
+  const wrap=st.closest('.cheerStageWrap');
+  if(wrap){ for(const b of CHEER_BGS) wrap.classList.remove(b.cls); wrap.classList.add(cheerBgFor(n).cls); }
+  outfitRender(n,s);
 }
 function cheerPopFx(milestone){
   const st=$('cheerStage'); if(!st) return;
