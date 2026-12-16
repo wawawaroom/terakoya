@@ -588,6 +588,7 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 
 <h3>🧱 ブロック</h3>
 <p>ゲーム内の説明では、自分のブロックが敵のブロックより高い場合、一定の確率で敵から受けるダメージが50％軽減するとされています。差が大きいほど、軽減する確率が高くなるそうです。</p>
+<p>運営確認では、ブロック確率は上回っている分1ポイントにつき約0.01％ずつ上昇し、上限は50％です。1ポイントはブロック値1つ分（万表示では0.0001万）なので、差100で約1％、差5,000（0.5万）で上限の50％に届きます。</p>
 
 <h3>🗡️ 防御貫通</h3>
 <p>自分の防御貫通が相手の防御貫通を上回っている分だけ、相手の防御力を低下させるステータスです。低下する割合は、差1につき0.01％です（差×0.01％）。</p>
@@ -2534,6 +2535,23 @@ function diagnose(){
   row('急速',val('m','急速'),val('e','急速'),'%');
   h+='</table>';
 
+  /* --- ブロック確率（運営確認済みの仕様） ---
+     相手より上回っているブロック値1ポイントにつき、ブロック確率が
+     約0.01%上昇（上限50%）。入力は「万」単位なので、確率は
+     差（万）×100（%）になり、差0.5万で上限に届く。
+     同値・空欄のときは表示しない。 */
+  const blkM=val('m','ブロック'), blkE=val('e','ブロック');
+  if(blkM!==null&&blkE!==null&&blkM!==blkE){
+    const bDiff=blkM-blkE;
+    const bPct=Math.min(50,Math.abs(bDiff)*100);
+    const bCapped=Math.abs(bDiff)*100>=50;
+    if(bDiff>0){
+      h+='<p>🛡️ ブロック：あなたのブロック（'+fmt(blkM)+'万）は相手（'+fmt(blkE)+'万）を上回っていて、ブロック確率は'+(bCapped?'上限の':'約')+fmt(bPct)+'%だよ</p>';
+    }else{
+      h+='<p>🛡️ ブロック：相手のブロック（'+fmt(blkE)+'万）が上回っていて、相手のブロック確率は'+(bCapped?'上限の':'約')+fmt(bPct)+'%だよ。ブロックをあと'+fmt(-bDiff)+'万くらい伸ばせたら、ここは並べるよ</p>';
+    }
+  }
+
   const adv=buildAdvice();
   h+='<div class="advice"><h3>🐢 優先順位つき助言</h3>';
   if(adv.length){
@@ -4175,6 +4193,24 @@ function soudanJudge(e,m,pow){
         text:'相手の防御貫通（'+fmt(e['防御貫通'])+'万）が上回っていて、あなたの防御力が'+(capped?'上限の':'約')+fmt(pct)+'%低下しているよ。防御貫通をあと'+fmt(-diffWan)+'万くらい伸ばせたら、ここは並べるよ'};
     }
   }
+  /* --- ブロック（運営確認済みの仕様） ---
+     相手より上回っているブロック値1ポイントにつき、ブロック確率が
+     約0.01%上昇（上限50%）。入力は「万」単位なので、確率は
+     差（万）×100（%）になり、差0.5万で上限に届く。
+     同値・空欄のときは表示しない。 */
+  let blockNote=null;
+  if(has(e,'ブロック')&&has(m,'ブロック')&&m['ブロック']!==e['ブロック']){
+    const bDiffWan=m['ブロック']-e['ブロック'];
+    const bPct=Math.min(50,Math.abs(bDiffWan)*100);
+    const bCapped=Math.abs(bDiffWan)*100>=50;
+    if(bDiffWan>0){
+      blockNote={side:'mine',pct:bPct,capped:bCapped,
+        text:'あなたのブロック（'+fmt(m['ブロック'])+'万）は相手（'+fmt(e['ブロック'])+'万）を上回っていて、ブロック確率は'+(bCapped?'上限の':'約')+fmt(bPct)+'%あるよ'};
+    }else{
+      blockNote={side:'foe',pct:bPct,capped:bCapped,
+        text:'相手のブロック（'+fmt(e['ブロック'])+'万）が上回っていて、相手のブロック確率は'+(bCapped?'上限の':'約')+fmt(bPct)+'%あるよ。ブロックをあと'+fmt(-bDiffWan)+'万くらい伸ばせたら、ここは並べるよ'};
+    }
+  }
   /* 守御に触れた答えには、HPが減るほど効いてくるという前提を
      短く添える（HP満タンでは効かないので、数字の大きさだけで
      読むと誤解しやすいため）。表示位置は、強み側で触れたら
@@ -4224,7 +4260,7 @@ function soudanJudge(e,m,pow){
     typeLine='一番惜しかったのは'+closest.close+'。あと少しで並ぶところだったよ';
   }
   else typeLine='ステ比較では、特に崩されやすい所が見当たらない相手だよ';
-  return {factors:factors,topWins:topWins,capStrengths:capStrengths,penNote:penNote,shugoNote:shugoNote,shugoNotePos:shugoNotePos,cntM:cntM,cntE:cntE,verdict:verdict,typeLine:typeLine,nextHead:nextHead,nextText:nextText};
+  return {factors:factors,topWins:topWins,capStrengths:capStrengths,penNote:penNote,blockNote:blockNote,shugoNote:shugoNote,shugoNotePos:shugoNotePos,cntM:cntM,cntE:cntE,verdict:verdict,typeLine:typeLine,nextHead:nextHead,nextText:nextText};
 }
 function soudanReadInputs(){
   const num=id=>{ const v=$(id).value.trim(); if(v==='') return null; const n=Number(v); return isFinite(n)?n:null; };
@@ -4277,6 +4313,8 @@ function answerSoudan(force){
     if(r.shugoNote&&r.shugoNotePos==='win') h+='<p>'+r.shugoNote+'</p>';
     /* 防御貫通の差による防御力低下（運営確認済みの仕様） */
     if(r.penNote) h+='<p>🗡️ '+r.penNote.text+'</p>';
+    /* ブロックの差によるブロック確率（運営確認済みの仕様） */
+    if(r.blockNote) h+='<p>🛡️ '+r.blockNote.text+'</p>';
     /* 3. 負けそうな要素 */
     h+='<h3>🔍 負けそうな要素</h3>';
     if(r.factors.length){
