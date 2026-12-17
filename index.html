@@ -4260,7 +4260,23 @@ function soudanJudge(e,m,pow){
     typeLine='一番惜しかったのは'+closest.close+'。あと少しで並ぶところだったよ';
   }
   else typeLine='ステ比較では、特に崩されやすい所が見当たらない相手だよ';
-  return {factors:factors,topWins:topWins,capStrengths:capStrengths,penNote:penNote,blockNote:blockNote,shugoNote:shugoNote,shugoNotePos:shugoNotePos,cntM:cntM,cntE:cntE,verdict:verdict,typeLine:typeLine,nextHead:nextHead,nextText:nextText};
+  /* --- 星主天賦の一言（2026-12-17、ゆみさんの案） ---
+     足りないステにハマる天賦があれば、次の一歩に添える。
+     対応は動画で確認できた範囲だけ：守御→武修「捨身血衣」
+     （戦闘開始時に守御が増える）、回避→法修「移星歩」
+     （戦闘開始時に回避が増える）。天賦の数値は級数で変わるため
+     ここでは数字は出さない。流派の切り替え（再修練）は
+     回数制限なし・無損失。 */
+  const TENPU_MAP={
+    shugomushi:'守御が足りないなら、星主天賦の武修「捨身血衣」も合うよ。戦闘開始時に守御が増える天賦だよ',
+    kaihimushi:'回避が足りないなら、星主天賦の法修「移星歩」も合うよ。戦闘開始時に回避が増える天賦だよ'
+  };
+  let tenpuHint=null;
+  const byGap=factors.slice().sort((a,b)=>((a.gap===undefined?Infinity:a.gap)-(b.gap===undefined?Infinity:b.gap)));
+  for(const f of byGap){
+    if(TENPU_MAP[f.cat]){ tenpuHint={cat:f.cat,text:TENPU_MAP[f.cat]+'。天賦は星主の画面から選べて、流派の切り替えは無損失だよ'}; break; }
+  }
+  return {factors:factors,topWins:topWins,capStrengths:capStrengths,penNote:penNote,blockNote:blockNote,tenpuHint:tenpuHint,shugoNote:shugoNote,shugoNotePos:shugoNotePos,cntM:cntM,cntE:cntE,verdict:verdict,typeLine:typeLine,nextHead:nextHead,nextText:nextText};
 }
 function soudanReadInputs(){
   const num=id=>{ const v=$(id).value.trim(); if(v==='') return null; const n=Number(v); return isFinite(n)?n:null; };
@@ -4326,6 +4342,8 @@ function answerSoudan(force){
     /* 4. 次の一歩（届きそうな要因への提案、または強みの肯定） */
     if(r.nextText){
       h+='<h3>'+r.nextHead+'</h3><p>'+r.nextText+'</p>';
+      /* 星主天賦の一言（足りないステにハマる天賦があれば） */
+      if(r.tenpuHint) h+='<p>⭐ '+r.tenpuHint.text+'</p>';
     }
     /* 5. 締め：前向きな一言 */
     h+='<p class="sdType">'+r.typeLine+'</p>';
