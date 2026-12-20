@@ -908,13 +908,13 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <div class="hcCard">
 <p class="hcMainLabel"><label for="hcCdr">現在の冷却短縮</label></p>
 <div class="hcBigInrow">
-<input type="number" id="hcCdr" value="10.06" step="0.01" min="0" max="99" inputmode="decimal" aria-label="現在の冷却短縮パーセント">
+<input type="number" id="hcCdr" placeholder="例：10.06" step="0.01" min="0" max="99" inputmode="decimal" aria-label="現在の冷却短縮パーセント">
 <span class="hcBigUnit">%</span>
 </div>
 <div class="hcSmallField">
 <label for="hcCurHaste">現在の急速</label>
 <div class="hcInrow">
-<input type="number" id="hcCurHaste" value="197.29" step="0.01" min="0" inputmode="decimal">
+<input type="number" id="hcCurHaste" placeholder="例：197.29" step="0.01" min="0" inputmode="decimal">
 <span class="hcUnit">%</span>
 </div>
 </div>
@@ -932,7 +932,7 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 </div>
 <div class="hcStat">
 <div class="hcSk">必要急速値</div>
-<div class="hcSv" id="hcStatNeed">—</div>
+<div class="hcSv" id="hcStatNeed">0<small> pt</small></div>
 <div class="hcSs" id="hcStatNeedSub"></div>
 </div>
 </div>
@@ -4930,7 +4930,10 @@ initShikigami();
 
 /* ================= 急速・冷却 最適値計算機 =================
    もち作の計算機をそのまま移植（計算式・定数・文言は原文どおり。
-   要素IDだけ hc 接頭辞に変更）。 */
+   要素IDだけ hc 接頭辞に変更）。
+   2026-12-20 ゆみさんの希望で初期表示だけ変更：入力欄は空白スタート、
+   未入力の間は最適急速値・火力上昇値を「—」、必要急速値を「0 pt」と表示。
+   両方入力されたら従来どおり計算する（計算ロジックは無変更）。 */
 (function(){
   "use strict";
   // 校正定数（魔力昇華なし・自然回復90/秒固定）
@@ -4969,8 +4972,21 @@ initShikigami();
   }
 
   function render(){
-    var cdr      = Math.max(0, num(el.cdr, 10.06));
-    var curHaste = Math.max(0, num(el.curHaste, 197.29));
+    // 未入力（どちらか空欄）の間は初期表示のままにする
+    var cdrRaw = el.cdr.value.trim();
+    var hasteRaw = el.curHaste.value.trim();
+    if (cdrRaw === "" || hasteRaw === "" || !isFinite(parseFloat(cdrRaw)) || !isFinite(parseFloat(hasteRaw))){
+      el.statOpt.innerHTML = "—";
+      el.statOptSub.textContent = "";
+      el.statPower.innerHTML = "—";
+      el.statPowerSub.textContent = "";
+      el.statNeed.innerHTML = "0<small> pt</small>";
+      el.statNeedSub.textContent = "";
+      el.heroDesc.innerHTML = "";
+      return;
+    }
+    var cdr      = Math.max(0, parseFloat(cdrRaw));
+    var curHaste = Math.max(0, parseFloat(hasteRaw));
 
     var opt = optimalHaste(cdr);
     var curPeriod = periodOf(curHaste, cdr);
