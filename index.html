@@ -431,6 +431,35 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 .sgExtra.genka{background:#f4effc;border:1px solid #d9c8ee}
 .sgExtraTitle{font-weight:bold;font-size:13.5px;margin-bottom:2px}
 .sgSubHead{font-size:16px;color:var(--accent-deep);margin:18px 0 4px}
+
+/* ===== 急速・冷却 最適値計算機（もち作の計算機を移植。見た目だけ寺子屋配色に調整） ===== */
+.hcBadges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.hcBadge{background:var(--accent);color:#fff;font-size:13px;font-weight:800;border-radius:999px;padding:5px 14px}
+.hcNotice{margin:12px 0 0;background:#fdf6e0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13.5px;font-weight:600;line-height:1.7}
+.hcNotice + .hcNotice{margin-top:8px}
+.hcCard{background:#eef6ec;border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+.hcMainLabel{font-size:15px;font-weight:800;margin:0 0 6px}
+.hcMainLabel label{margin-top:0}
+.hcBigInrow{display:flex;align-items:center;gap:8px}
+.hcBigInrow input[type=number]{flex:1;min-width:0;width:100%;height:72px;padding:0 14px;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink);background:#fff;border:2px solid var(--accent);border-radius:12px;outline:none}
+.hcBigUnit{font-size:26px;font-weight:800;color:#71667b}
+.hcSmallField{margin-top:16px;max-width:280px}
+.hcSmallField label{margin-top:0}
+.hcInrow{display:flex;align-items:center;gap:8px}
+.hcInrow input[type=number]{flex:1;min-width:0;height:46px;padding:0 12px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:10px;outline:none}
+.hcInrow input[type=number]:focus{border-color:var(--accent)}
+.hcUnit{color:#71667b;font-size:14px}
+.hcStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.hcStat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.hcSk{font-size:12.5px;font-weight:700;color:#71667b}
+.hcSv{font-size:clamp(26px,6vw,36px);font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hcSv small{font-size:.45em;font-weight:700;color:#71667b}
+.hcSs{font-size:12px;color:#71667b;font-variant-numeric:tabular-nums}
+.hcStat.hcPrimary .hcSv{color:var(--accent-deep)}
+.hcHeroDesc{font-size:14px;margin:14px 0 0;line-height:1.7}
+.hcHeroDesc b{font-variant-numeric:tabular-nums}
+.hcWaste{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:#fdecec;border:2px solid #d64545;color:#8f1d1d;font-size:clamp(16px,4vw,19px);font-weight:800;line-height:1.5;text-align:center}
+.hcWaste strong{color:#c62828}
 </style>
 </head>
 <body>
@@ -474,6 +503,10 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <button class="tile" style="background:#e9f5f0" onclick="show('shikigami')">
 <span class="emoji">⛩️</span>式神診断
 <small>今の編成の働きを見てみる</small>
+</button>
+<button class="tile" style="background:#e6f4f1" onclick="show('haste')">
+<span class="emoji">⏱️</span>急速・冷却 最適値計算機
+<small>勇者・真霊専門。最適な急速が分かる</small>
 </button>
 <div class="tilePair">
 <button class="tile tile-half" style="background:#fdf6e3" onclick="show('f2pset')">
@@ -865,6 +898,50 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 </div>
 <p class="note">豆知識は少しずつ増やしていく予定だよ🍀</p>
 </section>
+<section id="haste" class="panel" hidden>
+<button onclick="show('home')">← トップに戻る</button>
+<h2>⏱️ 急速・冷却の最適値計算機</h2>
+<p>真霊専門4スキル固定。現在の冷却短縮と急速を入れると、<b>最適急速値・火力上昇値・必要急速値</b>を出します。心炎は最適急速に影響しないため無視しています。</p>
+<p class="hcBadges"><span class="hcBadge">職業：勇者</span><span class="hcBadge">真霊スキルLv210以上限定</span></p>
+<p class="hcNotice">注意：背飾り・騎乗・神器・式神・霊獣・領域などの急速・冷却短縮は効果に入らず、ステータスのみで完了する数値です。</p>
+<p class="hcNotice">スキルに魔力昇華を入れている場合は、この計算機は使用できません。</p>
+<div class="hcCard">
+<p class="hcMainLabel"><label for="hcCdr">現在の冷却短縮</label></p>
+<div class="hcBigInrow">
+<input type="number" id="hcCdr" value="10.06" step="0.01" min="0" max="99" inputmode="decimal" aria-label="現在の冷却短縮パーセント">
+<span class="hcBigUnit">%</span>
+</div>
+<div class="hcSmallField">
+<label for="hcCurHaste">現在の急速</label>
+<div class="hcInrow">
+<input type="number" id="hcCurHaste" value="197.29" step="0.01" min="0" inputmode="decimal">
+<span class="hcUnit">%</span>
+</div>
+</div>
+<div aria-live="polite">
+<div class="hcStats">
+<div class="hcStat hcPrimary">
+<div class="hcSk">最適急速値</div>
+<div class="hcSv" id="hcStatOpt">—</div>
+<div class="hcSs" id="hcStatOptSub"></div>
+</div>
+<div class="hcStat">
+<div class="hcSk">火力上昇値</div>
+<div class="hcSv" id="hcStatPower">—</div>
+<div class="hcSs" id="hcStatPowerSub"></div>
+</div>
+<div class="hcStat">
+<div class="hcSk">必要急速値</div>
+<div class="hcSv" id="hcStatNeed">—</div>
+<div class="hcSs" id="hcStatNeedSub"></div>
+</div>
+</div>
+<p class="hcHeroDesc" id="hcHeroDesc"></p>
+<p class="hcWaste">最適急速値を超えて急速を上げても<strong>火力は上がりません</strong>。<br>超えた分は<strong>無駄</strong>になります。</p>
+</div>
+</div>
+</section>
+
 
 <div class="footNote">
 <p>このサイトは、ファンが作った非公式の応援サイトです。ゲーム公式とは関係ありません。</p>
@@ -884,7 +961,7 @@ const fmt=n=>Number(n.toFixed(2)).toLocaleString('ja-JP');
 const clamp=(n,max)=>Math.min(max,Math.max(0,n));
 
 function show(id){
-  ['home','calc','scan','dictionary','growth','showcase','seishu','soudan','shikigami','f2pset','mame'].forEach(k=>$(k).hidden=k!==id);
+  ['home','calc','scan','dictionary','growth','showcase','seishu','soudan','shikigami','f2pset','mame','haste'].forEach(k=>$(k).hidden=k!==id);
   $('cheerBox').hidden=id!=='home';
   $('letterBox').hidden=id!=='home';
   if(id==='growth') renderGrowth();
@@ -4850,6 +4927,91 @@ initNameCand();
 initSeishu();
 initSoudan();
 initShikigami();
+
+/* ================= 急速・冷却 最適値計算機 =================
+   もち作の計算機をそのまま移植（計算式・定数・文言は原文どおり。
+   要素IDだけ hc 接頭辞に変更）。 */
+(function(){
+  "use strict";
+  // 校正定数（魔力昇華なし・自然回復90/秒固定）
+  var CD_BASE = 11;             // 帰亡CDの素値（秒）
+  var PHASE = 0.22;             // 位相（秒）
+  var BURST_REF_T = 1.83;       // burst基準（秒）
+  var BURST_REF_HASTE = 197.29; // burst基準の急速（%）
+  var ACCUM = 300 / 90;         // エネルギー蓄積（秒）
+
+  var el = {};
+  [["cdr","hcCdr"],["curHaste","hcCurHaste"],["heroDesc","hcHeroDesc"],
+   ["statOpt","hcStatOpt"],["statOptSub","hcStatOptSub"],["statNeed","hcStatNeed"],["statNeedSub","hcStatNeedSub"],
+   ["statPower","hcStatPower"],["statPowerSub","hcStatPowerSub"]].forEach(function(pair){
+    el[pair[0]] = document.getElementById(pair[1]);
+  });
+
+  function num(input, fallback){
+    var v = parseFloat(input.value);
+    return isFinite(v) ? v : fallback;
+  }
+  function fmt(v, d){ return v.toLocaleString("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d}); }
+  function pct(v, d){ return fmt(v, d == null ? 2 : d) + "%"; }
+  function signed(v, d, unit){
+    return (v > 0 ? "+" : v < 0 ? "−" : "±") + fmt(Math.abs(v), d) + (unit || "");
+  }
+  function cdrPct(v){ return pct(v, v % 1 ? 2 : 0); }
+
+  function floorOf(cdr){ return CD_BASE / (1 + cdr/100) / 2 + PHASE; }
+  function burstOf(haste){ return BURST_REF_T * (1 + BURST_REF_HASTE/100) / (1 + haste/100); }
+  function periodOf(haste, cdr){ return Math.max(floorOf(cdr), burstOf(haste) + ACCUM); }
+  // 入力した冷却でCD律速に張り付く急速。蓄積>=下限なら有限解なし(null)
+  function optimalHaste(cdr){
+    var need = floorOf(cdr) - ACCUM;
+    if (need <= 0) return null;
+    return (BURST_REF_T * (1 + BURST_REF_HASTE/100) / need - 1) * 100;
+  }
+
+  function render(){
+    var cdr      = Math.max(0, num(el.cdr, 10.06));
+    var curHaste = Math.max(0, num(el.curHaste, 197.29));
+
+    var opt = optimalHaste(cdr);
+    var curPeriod = periodOf(curHaste, cdr);
+    var optPeriod = (opt !== null) ? floorOf(cdr) : ACCUM;
+    var power = curPeriod / optPeriod;
+
+    if (opt !== null){
+      var needHaste = Math.max(0, opt - curHaste);
+      var excessHaste = Math.max(0, curHaste - opt);
+      el.statOpt.innerHTML = fmt(opt,1) + "<small> %</small>";
+      el.statOptSub.textContent = "冷却短縮 " + cdrPct(cdr) + " での最適値（これ以上は無駄）";
+      if (needHaste > 0.05){
+        el.statNeed.innerHTML = "+" + fmt(needHaste,1) + "<small> pt</small>";
+        el.statNeedSub.textContent = "現在の急速 " + pct(curHaste) + " から";
+        el.heroDesc.innerHTML = "冷却短縮 <b>" + cdrPct(cdr) + "</b> なら最適急速は <b>" + pct(opt,1) + "</b>。あと <b>+" + fmt(needHaste,1) + "pt</b> 上げると火力 <b>" + signed((power - 1) * 100, 1, "%") + "</b> で、それ以上の急速は無駄になります。";
+      } else if (excessHaste > 0.05){
+        el.statNeed.innerHTML = "0<small> pt</small>";
+        el.statNeedSub.textContent = "超過 " + fmt(excessHaste,1) + "pt は無駄";
+        el.heroDesc.innerHTML = "現在の急速 " + pct(curHaste) + " は既に最適 <b>" + pct(opt,1) + "</b> を超えています。<b>" + fmt(excessHaste,1) + "pt</b> 分は火力に効いていません。";
+      } else {
+        el.statNeed.innerHTML = "0<small> pt</small>";
+        el.statNeedSub.textContent = "到達済み";
+        el.heroDesc.innerHTML = "現在の急速がほぼ最適値です。";
+      }
+    } else {
+      el.statOpt.innerHTML = "有限なし";
+      el.statOptSub.textContent = "エネルギー回復待ち律速";
+      el.statNeed.innerHTML = "—";
+      el.statNeedSub.textContent = "いくら上げても届かない";
+      el.heroDesc.innerHTML = "冷却短縮 <b>" + cdrPct(cdr) + "</b> ではエネルギー回復待ちになるため、急速をいくら上げても有限の最適急速はありません。";
+    }
+
+    el.statPower.innerHTML = signed((power - 1) * 100, 1, "<small> %</small>");
+    el.statPowerSub.textContent = "×" + fmt(power,3) + "（急速を最適まで上げた場合" + (opt === null ? "・漸近" : "") + "）";
+  }
+
+  [el.cdr, el.curHaste].forEach(function(input){
+    input.addEventListener("input", render);
+  });
+  render();
+})();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
