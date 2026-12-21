@@ -466,6 +466,29 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 .hcHeroDesc b{font-variant-numeric:tabular-nums}
 .hcWaste{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:#fdecec;border:2px solid #d64545;color:#8f1d1d;font-size:clamp(16px,4vw,19px);font-weight:800;line-height:1.5;text-align:center}
 .hcWaste strong{color:#c62828}
+
+/* ===== 絆天賦のおすすめ ===== */
+.kzItem{border:2px solid var(--line);border-radius:14px;padding:8px 10px;margin:8px 0;background:#fff}
+.kzItem.on{border-color:var(--accent);background:#f4faf1}
+.kzNameBtn{width:100%;text-align:left;background:none;border:none;font-size:16px;font-weight:bold;padding:6px 2px;cursor:pointer;color:inherit;font-family:inherit}
+.kzCheck{color:var(--accent)}
+.kzTiers{display:flex;gap:6px;margin:6px 0 2px}
+.kzTierBtn{flex:1;min-height:44px;font-size:14px;font-weight:bold;border-radius:10px;background:#f3efe8;border:2px solid var(--line);color:#6b6156;cursor:pointer;font-family:inherit}
+.kzTierBtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.kzPurposeRow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.kzPurposeBtn{flex:1;min-width:70px;min-height:48px;padding:10px 4px;font-size:15px;font-weight:bold;border-radius:14px;background:#eef6f1;border:2px solid #bcd8c2;color:#3e6b4a;cursor:pointer;font-family:inherit}
+.kzPurposeBtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.kzModeBtn{flex:1;min-height:48px;padding:10px 4px;font-size:15px;font-weight:bold;border-radius:14px;background:#fdf3e7;border:2px solid #e3cf9f;color:#7a5c1e;cursor:pointer;font-family:inherit}
+.kzModeBtn.on{background:#b3762a;border-color:#b3762a;color:#fff}
+.kzStatBtn{flex:1 1 30%;min-height:44px;padding:8px 4px;font-size:14px;font-weight:bold;border-radius:12px;background:#eef6f1;border:2px solid #bcd8c2;color:#3e6b4a;cursor:pointer;font-family:inherit}
+.kzStatBtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.kzRec{border:2px solid var(--accent);border-radius:14px;padding:10px 12px;margin:8px 0;background:#fbfdf8}
+.kzRec.off{opacity:.55;border-color:var(--line);background:#f7f4ee}
+.kzRecRank{font-weight:bold;color:var(--accent);font-size:15px}
+.kzRecName{font-weight:bold;font-size:17px}
+.kzRecScore{float:right;font-weight:bold;color:#b3762a}
+.kzRecFx{font-size:14px;margin-top:2px}
+.kzHowto{background:#fdf6e3;border:2px dashed #d9c98a;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0;line-height:1.7}
 </style>
 </head>
 <body>
@@ -514,6 +537,10 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <button class="tile" style="background:#e6f4f1" onclick="show('haste')">
 <span class="emoji">⏱️</span>急速・冷却 最適値計算機
 <small>勇者・真霊専門。最適な急速が分かる</small>
+</button>
+<button class="tile" style="background:#fdeef4" onclick="show('kizunasim')">
+<span class="emoji">🔗</span>絆天賦のおすすめ
+<small>持っている天賦と階から、目的に合う3つを選ぶ</small>
 </button>
 <div class="tilePair">
 <button class="tile tile-half" style="background:#fdf6e3" onclick="show('f2pset')">
@@ -955,6 +982,33 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 </section>
 
 
+<section id="kizunasim" class="panel" hidden>
+<button onclick="show('home')">← トップに戻る</button>
+<h2>🔗 絆天賦のおすすめ</h2>
+<p>持っている絆天賦と今の階を選ぶと、目的や欲しいステータスに合ったものをおすすめするよ。自分の持ち物の中から選ぶから、持っていないものは出てこないよ🐢</p>
+<h3>① 持っている絆天賦を選んでね</h3>
+<p class="note">選ぶと、その下で今の階（1〜4階）も選べるよ。</p>
+<div id="kzList"></div>
+<p class="note">※烈焔主宰と氷結主宰は、選んで付けるタイプじゃなくて解放で効くタイプだから、この一覧には入っていないよ。</p>
+<h3>② 選び方を選んでね</h3>
+<div class="kzPurposeRow" id="kzModes"></div>
+<div id="kzPurposeBox">
+<div class="kzPurposeRow" id="kzPurposes"></div>
+</div>
+<div id="kzStatBox" hidden>
+<p class="note">欲しいステータスを選ぶと、持っている絆の中で、そのステータスが今の階で一番付く順におすすめするよ。そのステータスが付かない絆は「対象外」として、下にうすく出すよ。</p>
+<div class="kzPurposeRow" id="kzStats"></div>
+</div>
+<div id="kzResult"></div>
+<div class="kzHowto">
+<b>おすすめの出し方</b><br>
+選んだ目的に関係する効果%を、今の階の値で単純に合計して、大きい順に3つ選んでいるよ。ダメージ%は数字がとても大きいので1000で割って数えて、回復は10秒ぶん（%/秒×10）で数えているよ。重ねがけできる効果は、最大まで重なった時の値で数えているよ。持続時間の長さは考えていないから、あくまで「効果の合計からの目安」として見てね🐢<br>
+「欲しいステータスで選ぶ」では、選んだステータスが今の階で付く大きさの順に並べているよ。重ねがけできる効果は最大まで重なった時の値で比べていて、そのステータスが付かない絆は対象外としてうすく表示するよ。<br>
+※持天柱神の1階・3階はまだ確認できていないので、確認済みの2階・4階の値から等間隔で推定した値を使っているよ。
+</div>
+</section>
+
+
 <div class="footNote">
 <p>このサイトは、ファンが作った非公式の応援サイトです。ゲーム公式とは関係ありません。</p>
 <p>スクショの読み取りはお手伝いのためのもので、数字が読み間違うこともあります。診断の前に、数字が合っているか確認をお願いします。</p>
@@ -973,7 +1027,7 @@ const fmt=n=>Number(n.toFixed(2)).toLocaleString('ja-JP');
 const clamp=(n,max)=>Math.min(max,Math.max(0,n));
 
 function show(id){
-  ['home','calc','scan','dictionary','growth','showcase','seishu','soudan','shikigami','f2pset','mame','haste'].forEach(k=>$(k).hidden=k!==id);
+  ['home','calc','scan','dictionary','growth','showcase','seishu','soudan','shikigami','f2pset','mame','haste','kizunasim'].forEach(k=>$(k).hidden=k!==id);
   $('cheerBox').hidden=id!=='home';
   $('letterBox').hidden=id!=='home';
   if(id==='growth') renderGrowth();
@@ -5089,6 +5143,152 @@ initShikigami();
   });
   render();
 })();
+
+/* ================= 絆天賦のおすすめ =================
+   持っている絆天賦と今の階を選び、目的に合う3つを
+   「効果%の単純合計」が大きい順にすすめる。選択は端末の
+   localStorage だけに保存する。数値は kizuna.md の確定値。
+   持天柱神の1階・3階だけは2階・4階からの推定値。 */
+const KZ_KEY='terakoya_kizuna_sim_v1';
+function kzNum(n){ return String(Math.round(n*10)/10); }
+const KZ_TALENTS=[
+ {id:'genso',name:'元素の支配者',tiers:[{kaihi:15,skillbo:15},{kaihi:22.5,skillbo:22.5},{kaihi:30,skillbo:30},{kaihi:37.5,skillbo:37.5}],
+  fx:function(t){ return '回避+'+kzNum(t.kaihi)+'%・全般スキルボーナス+'+kzNum(t.skillbo)+'%（10秒）'; }},
+ {id:'ikai',name:'異界の響',stack:3,stackKeys:['haste','zenbo'],tiers:[{dmg:3000,haste:6,zenbo:5},{dmg:4500,haste:9,zenbo:7.5},{dmg:6000,haste:12,zenbo:10},{dmg:7500,haste:15,zenbo:12.5}],
+  fx:function(t){ return 'ダメージ'+kzNum(t.dmg)+'%＋急速+'+kzNum(t.haste)+'%・全般ダメボ+'+kzNum(t.zenbo)+'%（最大3層）'; }},
+ {id:'mashi',name:'魔嗣の母',tiers:[{kaihimushi:8,zenbo:14},{kaihimushi:12,zenbo:21},{kaihimushi:16,zenbo:28},{kaihimushi:20,zenbo:35}],
+  fx:function(t){ return '回避無視+'+kzNum(t.kaihimushi)+'%・全般ダメボ+'+kzNum(t.zenbo)+'%（HPが50%より多い時）'; }},
+ {id:'zanmetsu',name:'斬滅衆生',tiers:[{dmg:3000,zenbo:18,heal:1},{dmg:4500,zenbo:27,heal:1.5},{dmg:6000,zenbo:36,heal:2},{dmg:7500,zenbo:45,heal:2.5}],
+  fx:function(t){ return 'ダメージ'+kzNum(t.dmg)+'%＋全般ダメボ+'+kzNum(t.zenbo)+'%・毎秒'+kzNum(t.heal)+'%回復（10秒）'; }},
+ {id:'fukai',name:'不快な鳴き声',tiers:[{zenbo:24},{zenbo:36},{zenbo:48},{zenbo:60}],
+  fx:function(t){ return '全般ダメボ+'+kzNum(t.zenbo)+'%（10秒）'; }},
+ {id:'suiriku',name:'水陸大会',tiers:[{dmg:1900,crit:12},{dmg:2850,crit:18},{dmg:3800,crit:24},{dmg:4750,crit:30}],
+  fx:function(t){ return 'ダメージ'+kzNum(t.dmg)+'%＋会心ダメ+'+kzNum(t.crit)+'%（10秒）'; }},
+ {id:'jiten',name:'持天柱神',est:true,tiers:[{shield:12,atk:20},{shield:18,atk:30},{shield:24,atk:40},{shield:30,atk:50}],
+  fx:function(t){ return '護盾'+kzNum(t.shield)+'%・攻撃力+'+kzNum(t.atk)+'%（HPが66%・33%を下回った時）'; }},
+ {id:'banyou',name:'万妖女皇',tiers:[{zenbo:15,keigen:15},{zenbo:22.5,keigen:22.5},{zenbo:30,keigen:30},{zenbo:37.5,keigen:37.5}],
+  fx:function(t){ return '全般ダメボ+'+kzNum(t.zenbo)+'%・全般ダメ軽減+'+kzNum(t.keigen)+'%（10秒）'; }},
+ {id:'yama',name:'夜魔の降臨',stack:3,stackKeys:['rei','reid'],tiers:[{dmg:2500,rei:3,reid:6},{dmg:3750,rei:4.5,reid:9},{dmg:5000,rei:6,reid:12},{dmg:6250,rei:7.5,reid:15}],
+  fx:function(t){ return 'ダメージ'+kzNum(t.dmg)+'%＋破霊+'+kzNum(t.rei)+'%・破霊ダメ+'+kzNum(t.reid)+'%（最大3層）'; }},
+ {id:'houou',name:'鳳凰血裔',tiers:[{dmg:2500,crit:25,geki:25},{dmg:3750,crit:37.5,geki:37.5},{dmg:5000,crit:50,geki:50},{dmg:6250,crit:62.5,geki:62.5}],
+  fx:function(t){ return 'ダメージ'+kzNum(t.dmg)+'%＋会心ダメ・破撃ダメ+'+kzNum(t.crit)+'%（10秒）'; }}
+];
+const KZ_PURPOSES=[
+ {id:'power',label:'🔥 火力',stats:['zenbo','crit','geki','reid','rei','skillbo','atk','dmg']},
+ {id:'tank',label:'🛡️ 耐久',stats:['keigen','shield','heal']},
+ {id:'dodge',label:'🍃 回避',stats:['kaihi','keigen','shield']},
+ {id:'pvp',label:'⚔️ 対人',stats:['kaihimushi','zenbo','crit','geki','reid','rei','dmg']}
+];
+const KZ_STATS=[
+ {id:'zenbo',label:'全般ダメージボーナス',short:'全般ダメボ'},
+ {id:'crit',label:'会心ダメージ',short:'会心ダメ'},
+ {id:'geki',label:'破撃ダメージ',short:'破撃ダメ'},
+ {id:'rei',label:'破霊',short:'破霊'},
+ {id:'reid',label:'破霊ダメージ',short:'破霊ダメ'},
+ {id:'kaihi',label:'回避',short:'回避'},
+ {id:'kaihimushi',label:'回避無視',short:'回避無視'},
+ {id:'haste',label:'急速',short:'急速'},
+ {id:'shield',label:'護盾',short:'護盾'},
+ {id:'keigen',label:'全般ダメージ軽減',short:'全般ダメ軽減'},
+ {id:'heal',label:'HP回復',short:'HP回復'}
+];
+/* その絆が「今の階」でそのステータスをどれだけ付けるか。
+   付かない時は null。重ねがけできる効果は最大まで重なった時の値で比べる。 */
+function kzStatValue(talent,tierIdx,statId){
+  const raw=talent.tiers[tierIdx][statId];
+  if(!raw) return null;
+  let eff=raw,stacked=false;
+  if(talent.stack && talent.stackKeys.indexOf(statId)>=0){ eff=raw*talent.stack; stacked=true; }
+  return {raw:raw,eff:eff,stacked:stacked};
+}
+function kzScore(talent,tierIdx,purpose){
+  const t=talent.tiers[tierIdx]; let s=0;
+  purpose.stats.forEach(function(k){
+    let v=t[k]||0;
+    if(k==='dmg') v=v/1000;
+    if(k==='heal') v=v*10;
+    if(talent.stack && talent.stackKeys.indexOf(k)>=0) v=v*talent.stack;
+    s+=v;
+  });
+  return Math.round(s*10)/10;
+}
+let kzState={sel:{},purpose:'power',mode:'purpose',stat:'zenbo'};
+function kzLoad(){ try{ const o=JSON.parse(localStorage.getItem(KZ_KEY)||'null'); if(o&&o.sel){ kzState={sel:o.sel,purpose:o.purpose||'power',mode:(o.mode==='stat'?'stat':'purpose'),stat:o.stat||'zenbo'}; if(!KZ_STATS.some(function(s){ return s.id===kzState.stat; })) kzState.stat='zenbo'; } }catch(e){} }
+function kzSave(){ try{ localStorage.setItem(KZ_KEY,JSON.stringify(kzState)); }catch(e){} }
+function kzToggle(id){
+  if(kzState.sel[id]) delete kzState.sel[id]; else kzState.sel[id]=1;
+  kzSave(); kzRender();
+}
+function kzSetTier(id,tier){ kzState.sel[id]=tier; kzSave(); kzRender(); }
+function kzSetPurpose(p){ kzState.purpose=p; kzSave(); kzRender(); }
+function kzSetMode(m){ kzState.mode=m; kzSave(); kzRender(); }
+function kzSetStat(s){ kzState.stat=s; kzSave(); kzRender(); }
+function kzStatRecHtml(r,stat,i){
+  let valTxt;
+  if(stat.id==='heal'){ valTxt='毎秒+'+kzNum(r.val.raw)+'%'; }
+  else{ valTxt='+'+kzNum(r.val.eff)+'%'+(r.val.stacked?'（最大'+r.tl.stack+'層ぶん）':''); }
+  return '<div class="kzRec"><span class="kzRecRank">'+(i+1)+'つ目</span> <span class="kzRecName">'+r.tl.name+'</span>（'+r.tier+'階）<span class="kzRecScore">'+stat.short+' '+valTxt+'</span><div class="kzRecFx">'+r.tl.fx(r.tl.tiers[r.tier-1])+((r.tl.est&&(r.tier===1||r.tier===3))?' ※推定値':'')+'</div></div>';
+}
+function kzRecHtml(ranked){
+  return ranked.map(function(r,i){
+    return '<div class="kzRec"><span class="kzRecRank">'+(i+1)+'つ目</span> <span class="kzRecName">'+r.tl.name+'</span>（'+r.tier+'階）<span class="kzRecScore">合計 '+kzNum(r.score)+'</span><div class="kzRecFx">'+r.tl.fx(r.tl.tiers[r.tier-1])+'</div></div>';
+  }).join('');
+}
+function kzRender(){
+  const list=$('kzList'); if(!list) return;
+  list.innerHTML=KZ_TALENTS.map(function(tl){
+    const tier=kzState.sel[tl.id];
+    let h='<div class="kzItem'+(tier?' on':'')+'"><button type="button" class="kzNameBtn" onclick="kzToggle(\''+tl.id+'\')">'+(tier?'<span class="kzCheck">✅ </span>':'')+tl.name+'</button>';
+    if(tier){
+      h+='<div class="kzTiers">'+[1,2,3,4].map(function(n){ return '<button type="button" class="kzTierBtn'+(tier===n?' on':'')+'" onclick="kzSetTier(\''+tl.id+'\','+n+')">'+n+'階</button>'; }).join('')+'</div>';
+      h+='<p class="note" style="margin:4px 0 2px">'+tl.fx(tl.tiers[tier-1])+((tl.est&&(tier===1||tier===3))?' ※推定値':'')+'</p>';
+    }
+    return h+'</div>';
+  }).join('');
+  $('kzModes').innerHTML=[{id:'purpose',label:'🎯 目的で選ぶ'},{id:'stat',label:'💎 欲しいステータスで選ぶ'}].map(function(m){ return '<button type="button" class="kzModeBtn'+(kzState.mode===m.id?' on':'')+'" onclick="kzSetMode(\''+m.id+'\')">'+m.label+'</button>'; }).join('');
+  $('kzPurposeBox').hidden=kzState.mode!=='purpose';
+  $('kzStatBox').hidden=kzState.mode!=='stat';
+  $('kzPurposes').innerHTML=KZ_PURPOSES.map(function(p){ return '<button type="button" class="kzPurposeBtn'+(kzState.purpose===p.id?' on':'')+'" onclick="kzSetPurpose(\''+p.id+'\')">'+p.label+'</button>'; }).join('');
+  $('kzStats').innerHTML=KZ_STATS.map(function(s){ return '<button type="button" class="kzStatBtn'+(kzState.stat===s.id?' on':'')+'" onclick="kzSetStat(\''+s.id+'\')">'+s.label+'</button>'; }).join('');
+  const owned=KZ_TALENTS.filter(function(tl){ return !!kzState.sel[tl.id]; });
+  const box=$('kzResult');
+  if(!owned.length){
+    box.innerHTML='<p class="note">まずは持っている絆天賦を選んでね。3つ選ぶと、おすすめの組み合わせが出るよ🐢</p>';
+    return;
+  }
+  if(kzState.mode==='stat'){
+    const stat=KZ_STATS.find(function(s){ return s.id===kzState.stat; })||KZ_STATS[0];
+    const withS=[],withoutS=[];
+    owned.forEach(function(tl){
+      const v=kzStatValue(tl,kzState.sel[tl.id]-1,stat.id);
+      if(v) withS.push({tl:tl,tier:kzState.sel[tl.id],val:v}); else withoutS.push(tl);
+    });
+    withS.sort(function(a,b){ return b.val.eff-a.val.eff; });
+    let sh='';
+    if(withS.length){
+      sh+='<h3>'+stat.label+'が付くおすすめ</h3>'+withS.slice(0,3).map(function(r,i){ return kzStatRecHtml(r,stat,i); }).join('');
+      if(withS.length<3) sh+='<p class="note">選んだ絆の中で、'+stat.label+'が付くのは'+withS.length+'つだけだよ🐢</p>';
+    }else{
+      sh+='<p class="note">選んだ絆の中に、'+stat.label+'が付くものはないよ🐢</p>';
+    }
+    if(withoutS.length){
+      sh+=withoutS.map(function(tl){ return '<div class="kzRec off"><span class="kzRecName">'+tl.name+'</span>（'+kzState.sel[tl.id]+'階）<div class="kzRecFx">'+stat.label+'は付かないから対象外だよ</div></div>'; }).join('');
+    }
+    sh+='<p class="note">数字は、今の階で付く'+stat.label+'の大きさだよ。重ねがけできる効果は、最大まで重なった時の値で比べているよ🐢</p>';
+    box.innerHTML=sh;
+    return;
+  }
+  const purpose=KZ_PURPOSES.find(function(p){ return p.id===kzState.purpose; })||KZ_PURPOSES[0];
+  const ranked=owned.map(function(tl){ return {tl:tl,tier:kzState.sel[tl.id],score:kzScore(tl,kzState.sel[tl.id]-1,purpose)}; })
+    .sort(function(a,b){ return b.score-a.score; });
+  if(owned.length<3){
+    box.innerHTML='<p class="note">今は'+owned.length+'つ選択中。あと'+(3-owned.length)+'つ選ぶと、おすすめの3つが出るよ🐢</p>'+kzRecHtml(ranked);
+    return;
+  }
+  box.innerHTML='<h3>'+purpose.label+'のおすすめ3つ</h3>'+kzRecHtml(ranked.slice(0,3))+'<p class="note">数字は、その目的に関係する効果%の合計だよ。あくまで目安として見てね🐢</p>';
+}
+kzLoad();
+kzRender();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
