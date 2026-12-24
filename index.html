@@ -494,6 +494,247 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 .kzRecScore{float:right;font-weight:bold;color:#b3762a}
 .kzRecFx{font-size:14px;margin-top:2px}
 .kzHowto{background:#fdf6e3;border:2px dashed #d9c98a;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0;line-height:1.7}
+
+/* ===== 会心・破撃・破霊の配分チェック（もち作の検証ページ「相加平均・相乗平均とダメージ」を移植。CSSは .amWrap 配下にスコープし、変数・クラスは am 接頭辞に変更。ダークモード用スタイルは除いた） ===== */
+.amWrap{
+    --ambg:#eef1f7; --ampanel:#ffffff; --ampanel2:#f4f6fb; --amink:#17203a; --amsub:#5a6580;
+    --amline:#d9dfee; --amtrack:#dde3f0;
+    --amc0:#d63a4e; --amc1:#7a4fd0; --amc2:#0e8a96;
+    --amgood:#12805c; --ambad:#c93a3a; --amaccent:#2f4bd7;
+    --amshadow:0 8px 22px rgba(23,32,58,.10);
+  }
+.amWrap *{box-sizing:border-box}
+.amWrap{
+    margin:0; background:var(--ambg); color:var(--amink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    line-height:1.5; -webkit-font-smoothing:antialiased;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+.amWrap{max-width:920px;margin:0 auto;padding:14px 14px 18px}
+.amWrap .am-num{font-variant-numeric:tabular-nums; font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.amWrap h1{font-size:clamp(21px,5vw,30px);line-height:1.3;margin:2px 0 6px}
+.amWrap h1 .am-hl{color:var(--amaccent)}
+.amWrap .am-lead{color:var(--amsub);margin:0 0 10px;font-size:13.5px;line-height:1.55;
+    background:var(--ampanel);border:1px solid var(--amline);border-radius:12px;padding:8px 12px}
+.amWrap .am-lead b{color:var(--amink)}
+.amWrap .am-purpose-tag{display:inline-block;background:var(--amaccent);color:var(--ambg);font-weight:900;
+    font-size:11px;line-height:1.4;border-radius:999px;padding:1px 8px;margin-right:6px;vertical-align:1px}
+.amWrap .am-livebar{
+    position:sticky;top:8px;z-index:50;
+    background:var(--ampanel);border:1.5px solid var(--amaccent);border-radius:18px;
+    box-shadow:var(--amshadow);padding:10px 16px 9px;margin-bottom:10px;
+  }
+.amWrap .am-live-top{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.amWrap .am-live-cap{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--amsub)}
+.amWrap .am-live-dmg{font-size:clamp(32px,8vw,44px);font-weight:900;line-height:1.1;display:inline-block;transform-origin:left bottom}
+.amWrap .am-live-dmg small{font-size:.45em;font-weight:800;color:var(--amsub);margin-left:4px}
+.amWrap .am-delta{font-size:14px;font-weight:900;border-radius:999px;padding:4px 12px;margin-bottom:6px;
+    background:var(--ampanel2);color:var(--amsub);border:1.5px solid var(--amline);white-space:nowrap}
+.amWrap .am-delta.am-up{background:var(--amgood);border-color:var(--amgood);color:#fff}
+.amWrap .am-delta.am-down{background:var(--ambad);border-color:var(--ambad);color:#fff}
+.amWrap .am-live-eff{margin-left:auto;text-align:right}
+.amWrap .am-live-eff .am-pct{font-size:23px;font-weight:900;line-height:1.15}
+.amWrap .am-live-eff .am-cap2{font-size:10.5px;font-weight:800;color:var(--amsub)}
+.amWrap .am-formula{color:var(--amsub);font-size:13px;margin:4px 0 0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px 5px}
+.amWrap .am-ftok{display:inline-flex;flex-direction:column;align-items:center;line-height:1.25;white-space:nowrap}
+.amWrap .am-ftok .am-fn{font-size:10px;font-weight:800}
+.amWrap .am-ftok .am-fv{font-weight:900;color:var(--amink);font-size:15px}
+.amWrap .am-ftok.am-off .am-fv{color:var(--ambad)}
+.amWrap .am-fsep{font-weight:800;padding-bottom:1px}
+.amWrap .am-livemax{margin:5px 0 0;font-size:12.5px;font-weight:800;color:var(--amsub)}
+.amWrap .am-livemax b{color:var(--amgood)}
+@keyframes amPulseUp{0%{transform:scale(1)}35%{transform:scale(1.07);color:var(--good)}100%{transform:scale(1)}}
+@keyframes amPulseDown{0%{transform:scale(1)}35%{transform:scale(.96);color:var(--bad)}100%{transform:scale(1)}}
+.amWrap .am-live-dmg.am-pulse-up{animation:amPulseUp .45s ease}
+.amWrap .am-live-dmg.am-pulse-down{animation:amPulseDown .45s ease}
+@media (max-width:560px){
+.amWrap{padding:10px 10px 12px}
+.amWrap h1{font-size:19px;margin:0 0 4px}
+.amWrap .am-lead{font-size:12px;line-height:1.5;margin:0 0 8px;padding:7px 10px;border-radius:11px}
+.amWrap .am-livebar{top:6px;padding:8px 12px 8px;border-radius:16px;margin-bottom:8px}
+.amWrap .am-presets{gap:6px;margin-top:7px}
+.amWrap .am-presets button{min-height:38px;border-radius:12px}
+.amWrap .am-presets button .am-pname{font-size:14.5px}
+.amWrap .am-presets button .am-pvals{font-size:9.5px}
+.amWrap .am-card{padding:9px 10px 9px;border-radius:16px}
+.amWrap .am-hint{font-size:11.5px;margin-bottom:7px}
+.amWrap .am-factors{gap:6px}
+.amWrap .am-factor{padding:8px 11px 7px;border-radius:13px}
+.amWrap .am-icon{width:28px;height:28px;border-radius:8px}
+.amWrap .am-factor .am-name{font-size:14px}
+.amWrap .am-factor .am-pt{font-size:16px}
+.amWrap .am-inputrow{margin-top:3px;gap:8px}
+.amWrap .am-gaugewrap input[type=range]{height:26px}
+.amWrap .am-ticks{line-height:1.15}
+.amWrap .am-seg button{min-height:36px;padding:4px 10px;font-size:13px}
+.amWrap .am-steprow{margin-top:4px}
+.amWrap .am-steprow button{min-height:26px}
+.amWrap .am-live-cap{font-size:10.5px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amWrap .am-live-top{gap:8px;flex-wrap:nowrap}
+.amWrap .am-live-dmg{font-size:34px}
+.amWrap .am-delta{font-size:12.5px;padding:3px 9px;margin-bottom:5px}
+.amWrap .am-live-eff .am-pct{font-size:19px}
+.amWrap .am-live-eff .am-cap2{font-size:9.5px;white-space:nowrap}
+.amWrap .am-formula{gap:1px 4px;margin-top:2px;flex-wrap:nowrap}
+.amWrap .am-ftok .am-fn{font-size:9.5px}
+.amWrap .am-ftok .am-fv{font-size:13px}
+.amWrap .am-livemax{font-size:11.5px;margin-top:3px}
+}
+.amWrap .am-card{background:var(--ampanel);border:1px solid var(--amline);border-radius:18px;box-shadow:var(--amshadow);padding:12px 14px 12px}
+.amWrap button{font:inherit;cursor:pointer}
+.amWrap .am-hint{font-size:12.5px;color:var(--amsub);margin:0 0 10px}
+.amWrap .am-hint b{color:var(--amink)}
+.amWrap .am-presets{display:flex;gap:8px;margin-top:8px}
+.amWrap .am-presets button{flex:1;min-width:0;min-height:42px;border-radius:13px;padding:4px 4px 3px;
+    border:1.5px solid var(--pc);background:var(--ampanel);color:var(--pc);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.25}
+.amWrap .am-presets button .am-pname{font-size:16px;font-weight:900;white-space:nowrap}
+.amWrap .am-presets button .am-pvals{font-size:10.5px;font-weight:800;color:var(--amsub);white-space:nowrap}
+.amWrap .am-presets button[aria-pressed="true"]{background:var(--pc);color:#fff}
+.amWrap .am-presets button[aria-pressed="true"] .am-pvals{color:#fff;opacity:.85}
+.amWrap .am-factors{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:700px){
+.amWrap .am-factors{grid-template-columns:1fr 1fr 1fr}
+}
+.amWrap .am-factor{border:1.5px solid var(--amline);border-radius:14px;padding:10px 13px 8px;background:var(--ampanel2);
+    transition:opacity .25s ease}
+.amWrap .am-factor.am-off{opacity:.55}
+.amWrap .am-factor .am-top{display:flex;align-items:center;gap:9px}
+.amWrap .am-icon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff}
+.amWrap .am-icon svg{width:18px;height:18px}
+.amWrap .am-factor .am-name{font-weight:900;font-size:15px;line-height:1.25}
+.amWrap .am-factor .am-when{font-size:10.5px;color:var(--amsub);font-weight:700}
+.amWrap .am-factor .am-vals{margin-left:auto;text-align:right}
+.amWrap .am-factor .am-pt{font-size:18px;font-weight:900;line-height:1.2}
+.amWrap .am-factor .am-pt small{font-size:11px;color:var(--amsub);font-weight:800}
+.amWrap .am-factor .am-fac{font-size:12px;font-weight:800;color:var(--amsub)}
+.amWrap .am-factor .am-fac b{font-size:16px}
+.amWrap .am-inputrow{display:flex;gap:10px;align-items:center;margin-top:6px}
+.amWrap .am-gaugewrap{flex:1;min-width:0}
+.amWrap .am-gaugewrap input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;
+    background:transparent;cursor:pointer;--fill:20%}
+.amWrap .am-gaugewrap input[type=range]::-webkit-slider-runnable-track{height:13px;border-radius:999px;
+    background:linear-gradient(to right,var(--fc) var(--fill),var(--amtrack) var(--fill))}
+.amWrap .am-gaugewrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:27px;height:27px;margin-top:-7px;
+    border-radius:50%;background:#fff;border:3.5px solid var(--fc);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.amWrap .am-gaugewrap input[type=range]::-moz-range-track{height:13px;border-radius:999px;background:var(--amtrack)}
+.amWrap .am-gaugewrap input[type=range]::-moz-range-progress{height:13px;border-radius:999px;background:var(--fc)}
+.amWrap .am-gaugewrap input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;
+    border:3.5px solid var(--fc);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.amWrap .am-factor.am-off .am-gaugewrap input[type=range]{filter:grayscale(1)}
+.amWrap .am-ticks{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:var(--amsub);padding:0 2px}
+.amWrap .am-seg{display:flex;border:1.5px solid var(--amline);border-radius:12px;overflow:hidden;flex:none}
+.amWrap .am-seg button{min-height:42px;padding:5px 12px;border:0;background:transparent;color:var(--amsub);
+    font-size:13.5px;font-weight:900}
+.amWrap .am-seg button[aria-pressed="true"]{background:var(--fc);color:#fff}
+.amWrap .am-seg button.am-offbtn[aria-pressed="true"]{background:var(--ambad)}
+.amWrap .am-steprow{display:flex;gap:5px;margin-top:6px}
+.amWrap .am-steprow button{flex:1;min-height:30px;border-radius:9px;border:1px solid var(--amline);
+    background:var(--ampanel);color:var(--amsub);font-size:12px;font-weight:800;padding:2px}
+.amWrap .am-steprow button:hover{color:var(--amink);border-color:var(--fc)}
+.amWrap .am-explain{margin-top:10px}
+.amWrap .am-explain h2{font-size:clamp(18px,4.5vw,23px);line-height:1.35;margin:14px 2px 4px}
+.amWrap .am-explain .am-sub{color:var(--amsub);font-size:13px;margin:0 2px 10px}
+.amWrap .am-explain .am-sub b{color:var(--amink)}
+.amWrap .am-flow{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:700px){
+.amWrap .am-flow{grid-template-columns:1fr 1fr 1fr}
+}
+.amWrap .am-step{background:var(--ampanel);border:1px solid var(--amline);border-radius:16px;
+    box-shadow:var(--amshadow);padding:13px 15px 12px}
+.amWrap .am-step .am-head{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.amWrap .am-step .am-no{width:27px;height:27px;border-radius:50%;background:var(--sc);color:#fff;flex:none;
+    display:grid;place-items:center;font-weight:900;font-size:14px}
+.amWrap .am-step h3{margin:0;font-size:16px;line-height:1.3}
+.amWrap .am-step p{margin:0;font-size:13.5px;color:var(--amsub)}
+.amWrap .am-step p b{color:var(--amink)}
+.amWrap .am-step .am-ex{margin-top:9px;background:var(--ampanel2);border:1px solid var(--amline);border-radius:11px;
+    padding:8px 11px;font-size:13px;font-weight:800;line-height:1.55}
+.amWrap .am-step .am-ex .am-dim{color:var(--amsub);font-weight:700}
+.amWrap .am-step .am-ex .am-big{color:var(--sc);font-size:16px}
+.amWrap .am-conclusion{margin-top:8px;background:var(--ampanel);border:1.5px solid var(--amaccent);border-radius:16px;
+    box-shadow:var(--amshadow);padding:12px 15px;font-size:14px}
+.amWrap .am-conclusion b{color:var(--amaccent)}
+@media (max-width:560px){
+.amWrap .am-step{padding:11px 13px 10px;border-radius:14px}
+.amWrap .am-step p{font-size:13px}
+.amWrap .am-conclusion{font-size:13.5px;padding:11px 13px}
+}
+.amWrap .am-amgm{margin-top:10px}
+.amWrap .am-amgm h2{font-size:clamp(18px,4.5vw,23px);line-height:1.35;margin:14px 2px 4px}
+.amWrap .am-amgm .am-sub{color:var(--amsub);font-size:13px;margin:0 2px 10px}
+.amWrap .am-amgm .am-sub b{color:var(--amink)}
+.amWrap .am-amgm-card{background:var(--ampanel);border:1px solid var(--amline);border-radius:18px;
+    box-shadow:var(--amshadow);padding:14px 16px 13px}
+.amWrap .am-transfer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;
+    margin:2px 0 12px;font-weight:900;font-size:15px;text-align:center}
+.amWrap .am-transfer .am-from{color:var(--amc0)}
+.amWrap .am-transfer .am-to{color:var(--amc1)}
+.amWrap .am-transfer .am-tarr{color:var(--amaccent);font-size:20px;line-height:1}
+.amWrap .am-transfer .am-tsum{color:var(--amsub);font-size:12px;font-weight:800;
+    border:1.5px solid var(--amline);border-radius:999px;padding:2px 10px;background:var(--ampanel2)}
+.amWrap .am-amgm-panels{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}
+.amWrap .am-amgm-panel{background:var(--ampanel2);border:1px solid var(--amline);border-radius:14px;
+    padding:10px 12px 10px;text-align:center}
+.amWrap .am-amgm-panel .am-ptitle{font-weight:900;font-size:15px}
+.amWrap .am-amgm-panel .am-ptitle span{color:var(--amsub);font-size:12px;font-weight:800}
+.amWrap .am-amgm-arrow{align-self:center;text-align:center;color:var(--amaccent);
+    font-weight:900;font-size:12px;line-height:1.3}
+.amWrap .am-amgm-arrow .am-arr{display:block;font-size:24px;line-height:1.1}
+.amWrap .am-chart{--u:13px;position:relative;height:calc(9.4 * var(--u));margin-top:8px;
+    border-bottom:2px solid var(--amline)}
+.amWrap .am-chart .am-meanline{position:absolute;left:0;right:0;bottom:calc(5 * var(--u));
+    border-top:2px dashed var(--amaccent)}
+.amWrap .am-chart .am-meanline span{position:absolute;right:0;top:-19px;font-size:10.5px;font-weight:900;
+    color:var(--amaccent);white-space:nowrap}
+.amWrap .am-chart .am-bars{position:absolute;inset:0;display:flex;align-items:flex-end;
+    justify-content:center;gap:16%}
+.amWrap .am-chart .am-bar{position:relative;width:24%;min-width:30px;border-radius:6px 6px 0 0;
+    height:calc(var(--h) * var(--u))}
+.amWrap .am-chart .am-bar i{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 3px);
+    font-style:normal;font-weight:900;font-size:13px;white-space:nowrap}
+.amWrap .am-chart .am-bar i.am-in{bottom:auto;top:4px;color:#fff}
+.amWrap .am-amgm-names{display:flex;justify-content:center;gap:16%;margin-top:4px;
+    font-size:11.5px;font-weight:800;color:var(--amsub)}
+.amWrap .am-amgm-names span{width:24%;min-width:30px;text-align:center;white-space:nowrap}
+.amWrap .am-amgm-result{margin-top:8px;font-size:13px;font-weight:800;line-height:1.6;color:var(--amsub)}
+.amWrap .am-amgm-result .am-prod{font-size:19px;font-weight:900}
+.amWrap .am-amgm-note{margin:11px 0 0;font-size:13.5px;color:var(--amsub);line-height:1.65}
+.amWrap .am-amgm-note b{color:var(--amink)}
+.amWrap .am-amgm-note .am-hl2{color:var(--amaccent);font-weight:900}
+@media (max-width:560px){
+.amWrap .am-amgm-card{padding:11px 10px 11px;border-radius:16px}
+.amWrap .am-transfer{gap:4px 7px;margin-bottom:9px;font-size:14px}
+.amWrap .am-transfer .am-tsum{font-size:11px;padding:1px 8px}
+.amWrap .am-amgm-panels{gap:5px}
+.amWrap .am-amgm-panel{padding:8px 6px 8px;border-radius:12px}
+.amWrap .am-amgm-panel .am-ptitle{font-size:13.5px}
+.amWrap .am-amgm-panel .am-ptitle span{display:block;font-size:11px}
+.amWrap .am-chart{--u:10px}
+.amWrap .am-chart .am-meanline span{font-size:9.5px;top:-17px}
+.amWrap .am-chart .am-bar i{font-size:12px}
+.amWrap .am-amgm-arrow{font-size:10.5px}
+.amWrap .am-amgm-arrow .am-arr{font-size:19px}
+.amWrap .am-amgm-result{font-size:11px;letter-spacing:-.02em}
+.amWrap .am-amgm-result .am-prod{font-size:17px}
+.amWrap .am-amgm-note{font-size:13px}
+}
+.amWrap .am-tip{margin-top:8px;background:var(--ampanel);border:1.5px solid var(--amgood);border-radius:16px;
+    box-shadow:var(--amshadow);padding:12px 15px}
+.amWrap .am-tip h3{margin:0 0 5px;font-size:16px;line-height:1.35}
+.amWrap .am-tip h3 .am-hl3{color:var(--amgood)}
+.amWrap .am-tip p{margin:0;font-size:13.5px;color:var(--amsub);line-height:1.65}
+.amWrap .am-tip p b{color:var(--amink)}
+.amWrap .am-tip .am-places{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.amWrap .am-tip .am-places span{font-size:12.5px;font-weight:900;color:var(--amgood);
+    border:1.5px solid var(--amgood);border-radius:999px;padding:2px 11px;background:var(--ampanel2)}
+@media (max-width:560px){
+.amWrap .am-tip{padding:11px 13px;border-radius:14px}
+.amWrap .am-tip p{font-size:13px}
+}
+@media (prefers-reduced-motion: reduce){
+.amWrap *{transition:none !important;animation:none !important}
+}
 </style>
 </head>
 <body>
@@ -548,6 +789,10 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <button class="tile" style="background:#fdeef4" onclick="show('kizunasim')">
 <span class="emoji">🔗</span>絆天賦のおすすめ
 <small>持っている天賦と階から、目的に合う3つを選ぶ</small>
+</button>
+<button class="tile" style="background:#eaf0fb" onclick="show('amgm')">
+<span class="emoji">⚖️</span>会心・破撃・破霊の配分チェック
+<small>合計が同じなら、揃えた方が強い理由を目で確かめる</small>
 </button>
 <div class="tilePair">
 <button class="tile tile-half" style="background:#fdf6e3" onclick="show('f2pset')">
@@ -1021,6 +1266,121 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 </section>
 
 
+<section id="amgm" class="panel" hidden>
+<button onclick="show('home')">← トップに戻る</button>
+<div class="amWrap">
+<h1>合計は同じなのに、<span class="am-hl">揃えた方が強い</span>のはなぜ？</h1>
+  <p class="am-lead"><span class="am-purpose-tag">検証用ページ</span>「合計が同じなら、平均に揃えた方がダメージが上がる」ことを自分で確かめるためのページで、<b>自分の数値を入れて実ダメージを出す計算機ではありません</b>。最終攻撃力500億・3枠合計1500%は固定の例で、配分だけを動かして変化を見ます。</p>
+
+  <div class="am-livebar" aria-live="polite">
+    <div class="am-live-cap" id="amLiveCap">総ダメージ（最終攻撃力500億固定・合計1500%固定）</div>
+    <div class="am-live-top">
+      <div class="am-live-dmg am-num" id="amDmg">4<small>兆</small></div>
+      <span class="am-delta am-num" id="amDelta">配分を変えると変化</span>
+      <div class="am-live-eff">
+        <div class="am-pct am-num" id="amEffpct2">64.0%</div>
+        <div class="am-cap2">同じ合計・均等に対して</div>
+      </div>
+    </div>
+    <p class="am-formula am-num" id="amFormula"></p>
+    <p class="am-livemax am-num" id="amLiveMax"></p>
+    <div class="am-presets" role="group" aria-label="配分プリセット">
+      <button type="button" data-preset="0" aria-pressed="false" style="--pc:var(--amgood)">
+        <span class="am-pname">均等</span><span class="am-pvals am-num">500 / 500 / 500%</span>
+      </button>
+      <button type="button" data-preset="1" aria-pressed="false" style="--pc:var(--amaccent)">
+        <span class="am-pname">バラバラ</span><span class="am-pvals am-num">800 / 500 / 200%</span>
+      </button>
+      <button type="button" data-preset="2" aria-pressed="false" style="--pc:var(--ambad)">
+        <span class="am-pname">偏り</span><span class="am-pvals am-num">1300 / 100 / 100%</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="am-card">
+    <p class="am-hint">ゲージで1枠を上げると、その分だけ他の枠が減る（<b>合計1500%固定</b>・下限100%＝×1.00）。不発の枠は ×1.00 になり、その倍率が丸ごと消える。</p>
+    <div class="am-factors" id="amFactors"></div>
+  </div>
+
+  <section class="am-explain">
+    <h2>均等に揃える前に、重なっている3つの話</h2>
+    <p class="am-sub">上のゲージは「<b>倍率の揃え方</b>」だけを切り取った検証。実際のダメージには、その前後に次の要素が重なる。</p>
+    <div class="am-flow">
+      <div class="am-step" style="--sc:var(--amgood)">
+        <div class="am-head"><span class="am-no am-num">1</span><h3>まずは発生させることが大事</h3></div>
+        <p>会心・破撃・破霊の倍率は、<b>発生した時だけ</b>乗る。不発なら、その枠に何%積んでいても <b>×1.00</b> で倍率が丸ごと消える。相手には会心・破撃・破霊への<b>抵抗</b>があるので、自分の発生率が100%を超えていても止められることがある。だからダメ%を伸ばす前に、まず抵抗を抜けて<b>確実に発生させる土台</b>が大事になる。</p>
+        <div class="am-ex am-num">破霊ダメ800%でも不発なら <span class="am-big">×1.00</span><span class="am-dim">（800%分が無駄になる）</span></div>
+      </div>
+      <div class="am-step" style="--sc:var(--ambad)">
+        <div class="am-head"><span class="am-no am-num">2</span><h3>相手の抵抗・ブロック・軽減が入る</h3></div>
+        <p>対人では、こちらの火力がそのまま入るわけではない。相手の<b>防御・ダメージ軽減</b>を通り抜けた分だけHPが減り、軽減を超えなければHPは削れない。<b>ブロック</b>が発生すればダメージは<b>半減</b>し、<b>回避</b>されれば当たらない。抵抗で会心などを止められることも含め、相手側の守りをどれだけ抜けるかで実ダメージは大きく変わる。</p>
+        <div class="am-ex am-num">ブロック発生で <span class="am-big">×0.5</span><span class="am-dim">／回避で ×0／軽減以下ならHPは減らない</span></div>
+      </div>
+      <div class="am-step" style="--sc:var(--amaccent)">
+        <div class="am-head"><span class="am-no am-num">3</span><h3>全般ダメやスキル係数も乗算で爆発する</h3></div>
+        <p>会心・破撃・破霊だけでなく、<b>全般ダメ</b>や<b>スキル係数</b>、タイプ別ボーナスなども足し算ではなく<b>掛け算</b>で重なる。全般ダメ400%は ×5.00（100+400）、スキル係数20000%は ×200。倍率が1つ増えるたびに積全体がその倍率分だけ跳ねるので、全部が揃った時にダメージは爆発的に伸びる。</p>
+        <div class="am-ex am-num">500億 × スキル係数×200 × 全般×5 × 会心×5 × 破撃×5 × 破霊×5 ＝ <span class="am-big">6,250兆</span></div>
+      </div>
+    </div>
+    <p class="am-conclusion">つまり順番は <b>発生させる → 相手の軽減を通す → 倍率を揃えて掛ける</b>。どれか1つ欠けても積は崩れる。上の検証で見た「合計が同じなら均等が最大」は、この最後の掛け算の部分の話。</p>
+  </section>
+
+  <section class="am-amgm">
+    <h2>最後に：多い方から少ない方へ移すだけ</h2>
+    <p class="am-sub">まず会心と破撃の2つだけで見ると、やっていることはこれだけ。</p>
+    <div class="am-amgm-card">
+      <div class="am-transfer am-num">
+        <span class="am-from">会心 −300%</span>
+        <span class="am-tarr">→</span>
+        <span class="am-to">破撃 ＋300%</span>
+        <span class="am-tsum">合計1000%のまま</span>
+      </div>
+
+      <div class="am-amgm-panels">
+        <div class="am-amgm-panel">
+          <div class="am-ptitle">偏り</div>
+          <div class="am-chart am-num" role="img" aria-label="偏りの棒グラフ。会心800パーセントで倍率8倍、破撃200パーセントで倍率2倍。平均の500パーセント、倍率5倍の破線を会心だけが超えている">
+            <div class="am-meanline"><span>平均 ×5</span></div>
+            <div class="am-bars">
+              <div class="am-bar" style="--h:8;background:var(--amc0)"><i class="am-in">×8</i></div>
+              <div class="am-bar" style="--h:2;background:var(--amc1)"><i style="color:var(--amc1)">×2</i></div>
+            </div>
+          </div>
+          <div class="am-amgm-names"><span>会心</span><span>破撃</span></div>
+          <p class="am-amgm-result am-num">800% ＋ 200% ＝ <b>合計1000%</b><br>
+            積 8 × 2 ＝ <span class="am-prod" style="color:var(--ambad)">×16</span></p>
+        </div>
+
+        <div class="am-amgm-arrow">平均に<br>均す<span class="am-arr">→</span></div>
+
+        <div class="am-amgm-panel">
+          <div class="am-ptitle">平均</div>
+          <div class="am-chart am-num" role="img" aria-label="平均に均した棒グラフ。会心も破撃も500パーセントで倍率5倍ずつ、平均の破線にぴったり揃っている">
+            <div class="am-meanline"><span>平均 ×5</span></div>
+            <div class="am-bars">
+              <div class="am-bar" style="--h:5;background:var(--amc0)"><i class="am-in">×5</i></div>
+              <div class="am-bar" style="--h:5;background:var(--amc1)"><i class="am-in">×5</i></div>
+            </div>
+          </div>
+          <div class="am-amgm-names"><span>会心</span><span>破撃</span></div>
+          <p class="am-amgm-result am-num">500% ＋ 500% ＝ <b>合計1000%</b><br>
+            積 5 × 5 ＝ <span class="am-prod" style="color:var(--amgood)">×25</span></p>
+        </div>
+      </div>
+
+      <p class="am-amgm-note">合計は1000%のままなのに、平均に均すだけで積は <b>×16 → ×25（+56.3%）</b> に増える。破霊を入れた3枠でも同じで、合計1500%なら <span class="am-hl2">500%ずつに揃えたときが最大</span>になる。これが「相加平均 ≧ 相乗平均」の中身。</p>
+    </div>
+
+    <div class="am-tip">
+      <h3>実践のコツ：増やすより、<span class="am-hl3">減らして均す</span>のもおすすめ</h3>
+      <p>低い方を増やすのは、素材や育成が要って簡単ではない。そこで、<b>星魂・器霊・水槽</b>など付け替えや振り直しができる場所では、<b>高い方を減らして、その分を低い方へ回す</b>形で平均に寄せる調整もおすすめ。新しい素材で増やさなくても、偏りを解消するだけで積は上がる。ただし高い方をただ下げるだけでは積も下がるので、減らした分を低い方（や他の倍率）へ回すのがポイント。</p>
+      <div class="am-places"><span>星魂</span><span>器霊</span><span>水槽</span><span>付け替え・振り直し全般</span></div>
+    </div>
+  </section>
+</div>
+</section>
+
+
 <div class="footNote">
 <p>このサイトは、ファンが作った非公式の応援サイトです。ゲーム公式とは関係ありません。</p>
 <p>スクショの読み取りはお手伝いのためのもので、数字が読み間違うこともあります。診断の前に、数字が合っているか確認をお願いします。</p>
@@ -1039,7 +1399,7 @@ const fmt=n=>Number(n.toFixed(2)).toLocaleString('ja-JP');
 const clamp=(n,max)=>Math.min(max,Math.max(0,n));
 
 function show(id){
-  ['home','calc','scan','dictionary','growth','showcase','seishu','soudan','shikigami','f2pset','mame','haste','kizunasim'].forEach(k=>$(k).hidden=k!==id);
+  ['home','calc','scan','dictionary','growth','showcase','seishu','soudan','shikigami','f2pset','mame','haste','kizunasim','amgm'].forEach(k=>$(k).hidden=k!==id);
   $('cheerBox').hidden=id!=='home';
   $('letterBox').hidden=id!=='home';
   if(id==='growth') renderGrowth();
@@ -5185,6 +5545,222 @@ initShikigami();
   [el.cdr, el.curHaste].forEach(function(input){
     input.addEventListener("input", render);
   });
+  render();
+})();
+
+
+/* ================= 会心・破撃・破霊の配分チェック =================
+   もち作の検証ページ「相加平均・相乗平均とダメージ」をそのまま移植
+   （計算ロジック・定数・文言は原文どおり。要素ID・クラス名だけ am 接頭辞に変更）。 */
+(function(){
+  "use strict";
+  var NAMES = [
+    {name:"会心ダメ", when:"会心発生時", color:"var(--amc0)",
+     icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>'},
+    {name:"破撃ダメ", when:"破撃発生時", color:"var(--amc1)",
+     icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M13 2.5 4.5 13.5H11L9.5 21.5 19 10h-6.5z"/></svg>'},
+    {name:"破霊ダメ", when:"破霊発生時", color:"var(--amc2)",
+     icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.6 2.6 6 5.6 6 9.2A6 6 0 0 1 6 12.2C6 8.6 8.4 5.6 12 3z"/><circle cx="12" cy="13.5" r="1.6" fill="currentColor" stroke="none"/></svg>'}
+  ];
+  var SHORT = ["会心","破撃","破霊"];
+  var N = 3;
+  var totalFixed = 1500;            // 3枠の表示%合計（1500%固定）
+  var MIN = [100,100,100];          // 下限（どれも倍率×1.00）
+  var pts = [800,500,200];          // 初期はバラバラ配分（合計1500%）。倍率は %÷100
+  var active = [true,true,true];
+  var attack = 500;                 // 最終攻撃力（500億固定）
+  var prevDamage = null, deltaBase = null, lastChange = 0, lastPulse = 0;
+
+  function trimNum(x, digits){ return String(parseFloat(x.toFixed(digits))); }
+  function fmtPt(p){ return trimNum(p, 2); }
+  function fmtDamage(oku){
+    if(oku >= 1e8) return {v:trimNum(oku/1e8, 2), u:"京"};
+    if(oku >= 1e4) return {v:trimNum(oku/1e4, 2), u:"兆"};
+    if(oku < 10 && oku > 0) return {v:trimNum(oku, 2), u:"億"};
+    return {v:Math.round(oku).toLocaleString("ja-JP"), u:"億"};
+  }
+  function fmtProduct(p){
+    if(p >= 10000) return Math.round(p).toLocaleString("ja-JP");
+    return p.toFixed(2);
+  }
+
+  var factorsEl = document.getElementById("amFactors");
+  var cards = NAMES.map(function(f,i){
+    var el = document.createElement("div");
+    el.className = "am-factor";
+    el.style.setProperty("--fc", f.color);
+    el.innerHTML =
+      '<div class="am-top">' +
+        '<div class="am-icon" style="background:'+f.color+'">'+f.icon+'</div>' +
+        '<div><div class="am-name">'+f.name+'</div><div class="am-when">'+f.when+'</div></div>' +
+        '<div class="am-vals">' +
+          '<div class="am-pt am-num"><span class="am-ptv">300</span><small>%</small></div>' +
+          '<div class="am-fac am-num">倍率 <b class="am-facv">×3.00</b></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="am-inputrow">' +
+        '<div class="am-gaugewrap">' +
+          '<input type="range" min="100" max="1300" step="1" value="'+pts[i]+'" aria-label="'+f.name+'の%（ゲージ・合計1500%固定で他枠と連動）">' +
+          '<div class="am-ticks am-num"><span></span><span></span><span></span></div>' +
+        '</div>' +
+        '<div class="am-seg" role="group" aria-label="'+f.name+'の発生・不発">' +
+          '<button type="button" class="am-onbtn" aria-pressed="true">発生</button>' +
+          '<button type="button" class="am-offbtn" aria-pressed="false">不発</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="am-steprow am-num">' +
+        '<button type="button" data-step="-100">−100%</button>' +
+        '<button type="button" data-step="-10">−10%</button>' +
+        '<button type="button" data-step="10">+10%</button>' +
+        '<button type="button" data-step="100">+100%</button>' +
+      '</div>';
+    factorsEl.appendChild(el);
+    var input = el.querySelector("input[type=range]");
+    var onBtn = el.querySelector(".am-onbtn");
+    var offBtn = el.querySelector(".am-offbtn");
+    input.addEventListener("input", function(){
+      setPt(i, parseFloat(input.value) || 0);
+      render();
+    });
+    onBtn.addEventListener("click", function(){ active[i] = true; render(); });
+    offBtn.addEventListener("click", function(){ active[i] = false; render(); });
+    el.querySelectorAll(".am-steprow button").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        setPt(i, pts[i] + parseInt(btn.dataset.step, 10));
+        render();
+      });
+    });
+    return {el:el, input:input, onBtn:onBtn, offBtn:offBtn,
+            ticks:el.querySelectorAll(".am-ticks span"),
+            ptv:el.querySelector(".am-ptv"), facv:el.querySelector(".am-facv")};
+  });
+
+  function maxFor(i){
+    var othersMin = MIN.reduce(function(a,b){return a+b;},0) - MIN[i];
+    return totalFixed - othersMin;
+  }
+  // 合計固定のまま1枠を動かす。増減分は他枠の「下限からの余り」に比例して配分（整数%で調整）
+  function setPt(i, newVal){
+    newVal = Math.round(Math.min(maxFor(i), Math.max(MIN[i], newVal)));
+    var delta = newVal - pts[i];
+    if(delta === 0) return;
+    var others = [];
+    for(var j = 0; j < N; j++) if(j !== i) others.push(j);
+    var amount = Math.abs(delta);
+    var weights = others.map(function(j){return pts[j] - MIN[j];});
+    var wSum = weights.reduce(function(a,b){return a+b;},0);
+    if(wSum === 0){ weights = others.map(function(){return 1;}); wSum = others.length; }
+    var shares = weights.map(function(w){return Math.floor(amount * w / wSum);});
+    var rest = amount - shares.reduce(function(a,b){return a+b;},0);
+    var order = others.map(function(j,k){
+      return {k:k, frac: amount * weights[k] / wSum - shares[k]};
+    }).sort(function(a,b){return b.frac - a.frac;});
+    for(var n = 0; n < order.length && rest > 0; n++){
+      var k = order[n].k;
+      if(delta > 0 && shares[k] >= pts[others[k]] - MIN[others[k]]) continue;
+      shares[k]++; rest--;
+    }
+    others.forEach(function(j,k){
+      pts[j] += (delta > 0 ? -shares[k] : shares[k]);
+    });
+    pts[i] = newVal;
+  }
+  var PRESETS = [
+    [500, 500, 500],    // 均等
+    [800, 500, 200],    // バラバラ
+    [1300, 100, 100]    // 偏り（1枠に寄せる）
+  ];
+  var presetBtns = document.querySelectorAll(".am-presets button");
+  presetBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      pts = PRESETS[parseInt(btn.dataset.preset, 10)].slice();
+      active = [true, true, true];
+      render();
+    });
+  });
+  function render(){
+    var total = pts.reduce(function(a,b){return a+b;},0);
+    var intended = pts.map(function(p){return p/100;});
+    var effective = intended.map(function(f,i){return active[i] ? f : 1;});
+    var product = effective.reduce(function(a,b){return a*b;},1);
+    // 同じ合計%・全部発生での最大積。3枠を均等にしたとき積が最大（相加平均・相乗平均）。
+    var equalFactor = (total/100) / 3;
+    var maxProduct = Math.pow(equalFactor, 3);
+    var maxDamage = attack * maxProduct;
+    var eff = maxProduct > 0 ? product / maxProduct * 100 : 0;
+    var offCount = active.filter(function(a){return !a;}).length;
+    var damage = attack * product; // 億
+
+    cards.forEach(function(c,i){
+      c.el.classList.toggle("am-off", !active[i]);
+      var lo = MIN[i], hi = maxFor(i);
+      c.input.min = lo; c.input.max = hi;
+      c.input.value = pts[i];
+      c.input.style.setProperty("--fill", ((pts[i] - lo) / (hi - lo) * 100) + "%");
+      c.ticks[0].textContent = fmtPt(lo) + "%";
+      c.ticks[1].textContent = fmtPt(Math.round((lo + hi) / 2));
+      c.ticks[2].textContent = fmtPt(hi) + "%";
+      c.ptv.textContent = fmtPt(pts[i]);
+      c.ptv.style.color = active[i] ? "var(--amink)" : "var(--ambad)";
+      c.facv.textContent = "×" + effective[i].toFixed(2);
+      c.facv.style.color = active[i] ? "var(--amink)" : "var(--ambad)";
+      c.onBtn.setAttribute("aria-pressed", String(active[i]));
+      c.offBtn.setAttribute("aria-pressed", String(!active[i]));
+    });
+    presetBtns.forEach(function(btn, k){
+      var match = active.every(function(a){return a;}) &&
+        PRESETS[k].every(function(p, i){return pts[i] === p;});
+      btn.setAttribute("aria-pressed", String(match));
+    });
+    document.getElementById("amLiveCap").textContent =
+      "総ダメージ（最終攻撃力500億固定・合計1500%固定）";
+
+    var d = fmtDamage(damage);
+    var dmgEl = document.getElementById("amDmg");
+    dmgEl.innerHTML = d.v + "<small>" + d.u + "</small>";
+    document.getElementById("amEffpct2").textContent = eff.toFixed(1) + "%";
+    var md = fmtDamage(maxDamage);
+    document.getElementById("amLiveMax").innerHTML = eff >= 99.95
+      ? "同じ合計 <b>" + fmtPt(total) + "%</b> の最大（均等・全部発生）に到達中：<b>" + md.v + md.u + "</b>"
+      : "同じ合計 " + fmtPt(total) + "% の最大（均等・全部発生）は <b>" + md.v + md.u + "</b>" +
+        (damage > 0 ? "／均すと <b>+" + ((maxDamage / damage - 1) * 100).toFixed(1) + "%</b>" : "") +
+        (offCount > 0 ? "（いまは不発" + offCount + "枠込み）" : "");
+    if(prevDamage !== null && damage !== prevDamage && prevDamage > 0){
+      var now = Date.now();
+      if(now - lastChange > 1200) deltaBase = prevDamage;
+      var dpct = (damage / deltaBase - 1) * 100;
+      var deltaEl = document.getElementById("amDelta");
+      if(Math.abs(dpct) < 0.05){
+        deltaEl.textContent = "±0%（元の値に戻った）";
+        deltaEl.className = "am-delta am-num";
+      }else{
+        deltaEl.textContent = (dpct > 0 ? "↑ +" : "↓ ") + dpct.toFixed(1) + "%";
+        deltaEl.className = "am-delta am-num " + (dpct > 0 ? "am-up" : "am-down");
+      }
+      // ドラッグ中は数字が連続で変わるので、拡大アニメは間引いて動きが見えるようにする
+      if(now - lastPulse > 450){
+        dmgEl.classList.remove("am-pulse-up","am-pulse-down");
+        void dmgEl.offsetWidth;
+        dmgEl.classList.add(damage > prevDamage ? "am-pulse-up" : "am-pulse-down");
+        lastPulse = now;
+      }
+      lastChange = now;
+    }
+    prevDamage = damage;
+    document.getElementById("amFormula").innerHTML =
+      "<span class='am-ftok'><span class='am-fn'>最終攻撃力</span><span class='am-fv'>" + fmtPt(attack) + "億</span></span>" +
+      effective.map(function(f,i){
+        return "<span class='am-fsep'>×</span>" +
+          "<span class='am-ftok" + (active[i] ? "" : " am-off") + "'>" +
+            "<span class='am-fn' style='color:" + (active[i] ? NAMES[i].color : "var(--ambad)") + "'>" +
+              SHORT[i] + (active[i] ? "" : "・不発") + "</span>" +
+            "<span class='am-fv'>×" + f.toFixed(2) + "</span>" +
+          "</span>";
+      }).join("") +
+      "<span class='am-fsep'>＝</span>" +
+      "<span class='am-ftok'><span class='am-fn'>積</span><span class='am-fv'>×" + fmtProduct(product) + "</span></span>";
+  }
+
   render();
 })();
 
