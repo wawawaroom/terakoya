@@ -69,6 +69,11 @@ button:disabled{opacity:.55}
 .xmasSnow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
 .xmasFlake{position:absolute;top:-26px;color:#7ea6e0;text-shadow:0 0 3px #fff,0 0 7px #cfe2ff;animation-name:xmasFall;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
 @keyframes xmasFall{to{transform:translate(var(--drift,0px),106vh) rotate(160deg)}}
+.newYearBanner{grid-column:1/-1;text-align:center;padding:12px 10px;border-radius:16px;background:linear-gradient(135deg,#ffb7d5,#ff8fb8 55%,#e75480);border:2px solid #ffe3a3;color:#fff;font-size:19px;font-weight:bold;letter-spacing:.02em;box-shadow:0 3px 10px rgba(231,84,128,.35);text-shadow:0 1px 2px rgba(160,30,80,.35)}
+.newYearBanner .newYearSub{display:block;margin-top:3px;font-size:13px;font-weight:normal;text-shadow:none}
+.newYearPetal{position:absolute;top:-26px;color:#ff8fb8;text-shadow:0 0 3px #fff,0 0 7px #ffd3e6;animation-name:xmasFall;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
+.zodiacFall{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+.zodiacFlake{position:absolute;top:-32px;animation-name:xmasFall;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:14px;box-shadow:0 2px 8px rgba(95,158,110,.08)}
 [hidden]{display:none!important}
 label{display:block;font-size:14px;font-weight:bold;margin-top:12px}
@@ -739,6 +744,7 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 </head>
 <body>
 <div id="xmasSnow" class="xmasSnow" style="display:none" aria-hidden="true"></div>
+<div id="zodiacFall" class="zodiacFall" style="display:none" aria-hidden="true"></div>
 <main>
 <header>
 <div class="garland" aria-hidden="true">🍀 ✨ 🌸 ✨ 🍀</div>
@@ -749,6 +755,7 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 
 <nav id="home" class="grid">
 <div id="xmasBanner" class="xmasBanner" style="display:none">🎄✨ メリークリスマス ✨🎅<span class="xmasSub">素敵なクリスマスを過ごしてね🐢🍀</span></div>
+<div id="newYearBanner" class="newYearBanner" style="display:none">🎍✨ あけましておめでとう ✨🎍<span class="newYearSub">今年も寺子屋をよろしくね🐢🍀</span></div>
 <div id="mameNewsBanner" class="newsBanner" style="display:none" role="button" aria-label="新しい豆知識のお知らせ"><div class="newsTrack"></div></div>
 <button class="tile tile-main" onclick="show('scan')">
 <span class="emoji">📸</span>
@@ -1900,6 +1907,56 @@ function xmasInit(){
   setInterval(sync,800);
 }
 xmasInit();
+
+/* ================= お正月仕様（1月1日〜3日だけ） =================
+   端末の日付が1月1日〜3日の時だけ、ホーム上部のお正月バナーと
+   タイトルの飾りを表示する。1月4日になったら自動で消える。
+   降らせる演出は下の干支仕様（羊）が担当する。
+   応援カメの節目の見た目（五重塔・王冠・お着替え）には触らない。 */
+function newYearInit(){
+  const now=new Date();
+  if(!(now.getMonth()===0&&now.getDate()>=1&&now.getDate()<=3)) return;
+  const banner=$('newYearBanner');
+  if(banner) banner.style.display='block';
+  const garland=document.querySelector('.garland');
+  if(garland) garland.textContent='🎍 ✨ 🌸 ✨ 🎍';
+}
+newYearInit();
+
+/* ================= 干支の降らせる演出（年末年始だけ） =================
+   2026年は午年・2027年は未年。端末の日付で降るものが切り替わる：
+   12月26日〜31日は馬🐴、1月1日〜6日は羊🐑がホームに降る。
+   12月24日・25日はクリスマスの雪が優先（馬は降らせない）。
+   お正月バナーは1月1日〜3日だけ（上の newYearInit が担当）。
+   1月7日になったら全部自動で消える。
+   応援カメの節目の見た目（五重塔・王冠・お着替え）には触らない。 */
+function zodiacInit(){
+  const now=new Date();
+  const m=now.getMonth(), d=now.getDate();
+  let mark='';
+  if(m===11&&d>=26&&d<=31) mark='🐴';
+  else if(m===0&&d>=1&&d<=6) mark='🐑';
+  if(!mark) return;
+  const box=$('zodiacFall');
+  if(!box) return;
+  for(let i=0;i<12;i++){
+    const s=document.createElement('span');
+    s.className='zodiacFlake';
+    s.textContent=mark;
+    s.style.left=(Math.random()*96)+'%';
+    s.style.fontSize=(15+Math.random()*11).toFixed(0)+'px';
+    s.style.opacity=(0.55+Math.random()*0.4).toFixed(2);
+    s.style.animationDuration=(9+Math.random()*6).toFixed(1)+'s';
+    s.style.animationDelay=(-Math.random()*13).toFixed(1)+'s';
+    s.style.setProperty('--drift',((Math.random()*44)-22).toFixed(0)+'px');
+    box.appendChild(s);
+  }
+  const home=$('home');
+  const sync=()=>{ box.style.display=(home&&home.offsetParent!==null)?'block':'none'; };
+  sync();
+  setInterval(sync,800);
+}
+zodiacInit();
 </script>
 <script>
 'use strict';
