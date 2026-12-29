@@ -71,6 +71,7 @@ button:disabled{opacity:.55}
 @keyframes xmasFall{to{transform:translate(var(--drift,0px),106vh) rotate(160deg)}}
 .newYearBanner{grid-column:1/-1;text-align:center;padding:12px 10px;border-radius:16px;background:linear-gradient(135deg,#ffb7d5,#ff8fb8 55%,#e75480);border:2px solid #ffe3a3;color:#fff;font-size:19px;font-weight:bold;letter-spacing:.02em;box-shadow:0 3px 10px rgba(231,84,128,.35);text-shadow:0 1px 2px rgba(160,30,80,.35)}
 .newYearBanner .newYearSub{display:block;margin-top:3px;font-size:13px;font-weight:normal;text-shadow:none}
+.greetBanner{cursor:default}
 .newYearPetal{position:absolute;top:-26px;color:#ff8fb8;text-shadow:0 0 3px #fff,0 0 7px #ffd3e6;animation-name:xmasFall;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
 .zodiacFall{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
 .zodiacFlake{position:absolute;top:-32px;animation-name:xmasFall;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
@@ -756,6 +757,8 @@ footer{text-align:center;font-size:12px;padding:24px 0;color:#8a7f96}
 <nav id="home" class="grid">
 <div id="xmasBanner" class="xmasBanner" style="display:none">🎄✨ メリークリスマス ✨🎅<span class="xmasSub">素敵なクリスマスを過ごしてね🐢🍀</span></div>
 <div id="newYearBanner" class="newYearBanner" style="display:none">🎍✨ あけましておめでとう ✨🎍<span class="newYearSub">今年も寺子屋をよろしくね🐢🍀</span></div>
+<div id="yearEndGreeting" class="newsBanner greetBanner" style="display:none" aria-label="年末のご挨拶"><div class="newsTrack"></div></div>
+<div id="newYearGreeting" class="newsBanner greetBanner" style="display:none" aria-label="新年のご挨拶"><div class="newsTrack"></div></div>
 <div id="mameNewsBanner" class="newsBanner" style="display:none" role="button" aria-label="新しい豆知識のお知らせ"><div class="newsTrack"></div></div>
 <button class="tile tile-main" onclick="show('scan')">
 <span class="emoji">📸</span>
@@ -1957,6 +1960,37 @@ function zodiacInit(){
   setInterval(sync,800);
 }
 zodiacInit();
+
+/* ================= 年末年始のご挨拶テロップ（期間限定） =================
+   端末の日付で表示が切り替わる：
+   2026年12月29日〜31日は年末版（今年もお世話になりました）、
+   2027年1月1日〜3日は新年版（あけましておめでとうございます）。
+   1月4日になったらどちらも自動で消える。
+   豆知識の新着バナーと同じ流れるテロップで、言葉だけを流す。
+   お正月バナー・干支の演出・豆知識の新着バナーとは別枠で、
+   ケンカしないよう並べて出す。
+   応援カメの節目の見た目（五重塔・王冠・お着替え）には触らない。 */
+function greetingTelopInit(){
+  const now=new Date();
+  const y=now.getFullYear(), m=now.getMonth(), d=now.getDate();
+  let box=null, msg='';
+  if(y===2026&&m===11&&d>=29&&d<=31){
+    box=$('yearEndGreeting');
+    msg='今年もお世話になりました🐢 良いお年をお迎えください🍀';
+  }else if(y===2027&&m===0&&d>=1&&d<=3){
+    box=$('newYearGreeting');
+    msg='あけましておめでとうございます🐢 今年もよろしくお願いします🍀';
+  }
+  if(!box||!msg) return;
+  const track=box.querySelector('.newsTrack');
+  if(track){
+    track.innerHTML='<span></span><span></span>';
+    track.children[0].textContent=msg;
+    track.children[1].textContent=msg;
+  }
+  box.style.display='block';
+}
+greetingTelopInit();
 </script>
 <script>
 'use strict';
